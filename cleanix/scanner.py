@@ -89,6 +89,27 @@ def build_categories(home: Path = Path.home()) -> tuple[Category, ...]:
             min_age=600,
         ),
         Category(
+            key="fontconfig",
+            label="Cache de fontes",
+            roots=(str(home / ".cache/fontconfig"),),
+            kind="cache",
+        ),
+        Category(
+            key="mesa_shader",
+            label="Cache de shaders",
+            roots=(
+                str(home / ".cache/mesa_shader_cache"),
+                str(home / ".cache/mesa_shader_cache_db"),
+            ),
+            kind="cache",
+        ),
+        Category(
+            key="pip_cache",
+            label="Cache do pip",
+            roots=(str(home / ".cache/pip"),),
+            kind="cache",
+        ),
+        Category(
             key="apt",
             label="Cache do APT",
             roots=("/var/cache/apt/archives",),

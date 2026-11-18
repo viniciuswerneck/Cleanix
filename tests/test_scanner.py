@@ -190,3 +190,45 @@ class TmpRulesTest(unittest.TestCase):
             with mock.patch.object(scanner, "proc_available", return_value=False):
                 r = scanner.scan_category(self._cat(d))
             self.assertFalse(r.available)
+
+
+class SafeCacheCategoriesTest(unittest.TestCase):
+    def test_new_user_cache_categories_exist(self):
+        cats = {cat.key: cat for cat in scanner.build_categories(Path.home())}
+        for key in ('fontconfig', 'mesa_shader', 'pip_cache'):
+            self.assertIn(key, cats)
+            self.assertEqual(cats[key].kind, 'cache')
+            self.assertFalse(cats[key].requires_admin)
+        self.assertEqual(
+            cats['fontconfig'].roots,
+            (str(Path.home() / '.cache/fontconfig'),))
+        self.assertEqual(
+            cats['mesa_shader'].roots,
+            (str(Path.home() / '.cache/mesa_shader_cache'),
+             str(Path.home() / '.cache/mesa_shader_cache_db')))
+        self.assertEqual(
+            cats['pip_cache'].roots,
+            (str(Path.home() / '.cache/pip'),))
+
+    def test_clean_cache_category_keeps_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(os.path.join(d, 'a.bin')).write_bytes(b'x' * 10)
+            os.makedirs(os.path.join(d, 'sub'))
+            Path(os.path.join(d, 'sub', 'b.bin')).write_bytes(b'y' * 5)
+            cat = scanner.Category(
+                key='fontconfig', label='Cache de fontes',
+                roots=(d,), kind='cache')
+            r = scanner.clean_category(cat, open_set=set())
+            self.assertEqual((r.files, r.bytes, r.errors), (2, 15, 0))
+            self.assertTrue(os.path.isdir(d))
+            self.assertEqual(os.listdir(d), [])
+
+    def test_missing_cache_root_is_unavailable_not_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            missing = os.path.join(d, 'nope')
+            cat = scanner.Category(
+                key='pip_cache', label='Cache do pip',
+                roots=(missing,), kind='cache')
+            r = scanner.scan_category(cat, open_set=set())
+            self.assertFalse(r.available)
+            self.assertEqual(r.errors, 0)
