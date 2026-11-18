@@ -121,6 +121,27 @@ Ubuntu.
 python3 -m unittest discover -s tests -v
 ```
 
+Para conferir um diálogo em tela pequena sem mudar a resolução do sistema:
+
+```bash
+python3 tools/screenshot_dialog.py --dialog xray --size 1024x600
+python3 tools/screenshot_dialog.py --dialog space --size 1024x600
+```
+
+## Teclado e telas pequenas
+
+- **Esc** ou **Ctrl+W** fecham o diálogo aberto, como o botão “Fechar”.
+- **Tab/Shift+Tab** percorrem os controles na ordem da tela e o foco aparece
+  com contorno azul, inclusive nos cards do Raio-X e no menu lateral.
+- **Enter** só aciona a ação segura destacada (por exemplo, “Fechar” ou
+  “Cancelar”); ações que limpam, instalam ou movem arquivos exigem clique ou
+  confirmação explícita.
+- Os botões de ícone (minimizar, maximizar, fechar, configurações e itens do
+  menu) têm nome acessível e tooltip.
+- O layout se adapta a telas de **1024×600**: barras de ação quebram em várias
+  linhas, margens ficam compactas e áreas de detalhe encolhem; em telas maiores
+  nada muda.
+
 ## Estrutura
 
 - `cleanix/cleanixwindow.py` — tela inicial, menu, discos conectados e varredura.
@@ -220,7 +241,8 @@ cleanix/
 ├── install.sh             # instala atalho e ícone em ~/.local/share
 ├── tests/                 # testes unittest
 ├── tools/
-│   └── screenshot.py      # captura offscreen reproduzível
+│   ├── screenshot.py      # captura offscreen reproduzível
+│   └── screenshot_dialog.py  # captura de diálogo em tela pequena
 ├── docs/                  # design e plano de implementação
 ├── mocup.png              # mockup de referência
 └── preview_*.png          # capturas reais do app
