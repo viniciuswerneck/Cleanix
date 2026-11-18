@@ -115,6 +115,30 @@ O script copia o ícone e o atalho para `~/.local/share` (sem root) e valida o
 arquivo `.desktop`. Depois disso, basta procurar por **Cleanix** no menu do
 Ubuntu.
 
+## Flatpak (local)
+
+O manifesto em `flatpak/br.cleanix.Cleanix.yml` usa o runtime `org.gnome.Platform//50`.
+Para construir e instalar localmente:
+
+```bash
+flatpak install --user -y flathub org.gnome.Sdk//50
+flatpak-builder --user --install --force-clean build-dir \
+    flatpak/br.cleanix.Cleanix.yml
+flatpak run br.cleanix.Cleanix
+```
+
+Se o `flatpak-builder` falhar com erro do `rofiles-fuse` no seu ambiente, adicione
+`--disable-rofiles-fuse` ao comando de build.
+
+**Limitações no sandbox:** ações administrativas (`pkexec`), APT, Snap/Flatpak do
+sistema hospedeiro e leitura SMART podem ficar indisponíveis ou exigir ajustes de
+permissão; o acesso aos arquivos é limitado ao home e aos caminhos declarados nos
+`finish-args`. Fora do Flatpak, o app continua disponível com
+`python3 -m cleanix.main`.
+
+**Para publicar no Flathub:** faltam screenshots hospedadas publicamente, revisão
+das permissões/portais e submissão do manifesto ao repositório do Flathub.
+
 ## Como rodar os testes
 
 ```bash

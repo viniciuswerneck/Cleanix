@@ -13,7 +13,7 @@ finish-args:
   - --filesystem=/var/cache/apt:ro
   - --filesystem=xdg-config/cleanix:create
   - --filesystem=xdg-data/cleanix:create
-  - --filesystem=xdg-state/cleanix:create
+  - --filesystem=~/.local/state/cleanix:create
   - --talk-name=org.freedesktop.Flatpak
 modules:
   - name: cleanix

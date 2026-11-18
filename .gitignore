@@ -13,3 +13,7 @@ venv/
 
 # Logs e temporários
 *.log
+
+# Flatpak
+build-dir/
+.flatpak-builder/

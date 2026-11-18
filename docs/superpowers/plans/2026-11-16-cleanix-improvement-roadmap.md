@@ -16,14 +16,14 @@
 - [ ] 2.3 Cobertura segura adicional (categorias/ações de baixo risco, com prévia)
 
 ## Fase 3
-- [ ] 3.1 Empacotamento: metadados AppStream, manifesto Flatpak (esqueleto), revisão desktop/install — **parcial**: adicionados `data/br.cleanix.Cleanix.metainfo.xml` e `flatpak/br.cleanix.Cleanix.yml` (esqueleto); falta validar build/permissões sandbox e fluxo de release
+- [x] 3.1 Empacotamento: metadados AppStream, manifesto Flatpak, revisão desktop/install — build local validado (runtime GNOME 50, launcher/desktop corretos no sandbox, metainfo/licença validados). Publicação no Flathub (screenshots hospedadas e submissão) permanece como passo futuro
 - [ ] 3.2 Desempenho: ajustes na análise de espaço para pastas grandes
 - [ ] 3.3 Qualidade: ampliar testes em bordas críticas
 
 ## Estado salvo (para continuar depois)
 - **Branch:** `feat/funcionalidades-reais` (commits locais; sem push no último lote).
-- **Última verificação:** `python3 -m unittest discover -s tests` → **222 testes OK**.
-- **Principais entregas recentes:** análise de espaço com progresso/resultado parcial, exclusões e filtro de tamanho, mover selecionados para Lixeira com prévia/confirmação e regra de manter cópia em duplicados; lembretes opt-in; acessibilidade básica (Esc/Ctrl+W, Enter seguro, foco visível e rótulos); responsividade de Raio-X, Análise de espaço e diálogos em telas de 1024×600; docs de limpeza segura/troubleshooting; esqueleto AppStream/Flatpak.
-- **Arquivos-chave:** `cleanix/space.py`, `cleanix/dialogs.py` (`SpaceAnalysisDialog`, `XRayDialog` e helpers de layout/teclado), `tests/test_space.py`, `tests/test_a11y.py`, `tools/screenshot_dialog.py`, `README.md`, `data/br.cleanix.Cleanix.metainfo.xml`, `flatpak/br.cleanix.Cleanix.yml`.
-- **Próximos passos sugeridos:** **3.1** (validar build/permissões do Flatpak e fluxo de release), **3.2** (desempenho em pastas grandes), **3.3** (ampliar testes de borda) e **2.3** (categorias seguras adicionais com prévia), conforme prioridade.
+- **Última verificação:** `python3 -m unittest discover -s tests` → **236 testes OK**.
+- **Principais entregas recentes:** análise de espaço com progresso/resultado parcial, exclusões e filtro de tamanho, mover selecionados para Lixeira com prévia/confirmação e regra de manter cópia em duplicados; lembretes opt-in; acessibilidade básica (Esc/Ctrl+W, Enter seguro, foco visível e rótulos); responsividade de Raio-X, Análise de espaço e diálogos em telas de 1024×600; empacotamento Flatpak local validado (manifesto/runtime 50, metainfo/licença, build instalado); docs de limpeza segura/troubleshooting.
+- **Arquivos-chave:** `cleanix/space.py`, `cleanix/dialogs.py` (`SpaceAnalysisDialog`, `XRayDialog` e helpers de layout/teclado), `tests/test_space.py`, `tests/test_a11y.py`, `tests/test_packaging.py`, `tools/screenshot_dialog.py`, `README.md`, `LICENSE`, `data/br.cleanix.Cleanix.metainfo.xml`, `flatpak/br.cleanix.Cleanix.yml`.
+- **Próximos passos sugeridos:** **3.2** (desempenho em pastas grandes), **3.3** (ampliar testes de borda) e **2.3** (categorias seguras adicionais com prévia), conforme prioridade. Publicação no Flathub (screenshots/submissão) segue como passo futuro.
 - **Lembrete:** manter princípios — nada apaga automaticamente; remoções só com seleção/prévia/confirmação; redigir identificadores por padrão nos exports/snapshots.
