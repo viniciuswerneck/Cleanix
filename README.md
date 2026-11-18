@@ -43,11 +43,14 @@ do sistema.
   padrão) vale para HTML, JSON, CSV e para o **resumo para suporte** (copiar).
 - Painel de memória RAM na tela inicial, com uso e capacidade total,
   disponível, cache e gráfico ao vivo, além de um atalho para liberar o cache.
-- Varredura segura de cinco categorias:
+- Varredura segura de oito categorias:
   - Lixeira do sistema;
   - miniaturas de imagens;
   - cache dos navegadores (Chrome, Chromium, Firefox, Brave, Edge e Vivaldi);
   - arquivos temporários do usuário em `/tmp`;
+  - cache de fontes (fontconfig);
+  - cache de shaders (Mesa);
+  - cache do pip;
   - cache de pacotes do APT (com senha de administrador na hora de limpar).
 - Menu lateral em português, com uma entrada por ação e “Ajuda e Sobre” unificado.
 - Ação principal **“Revisar e limpar”** no topo, com a lista de categorias
@@ -198,7 +201,7 @@ Não há etapa de build: o app lê os JSON direto do código.
 
 ## O que é seguro limpar
 
-- **Lixeira, miniaturas, cache de navegadores e temporários do usuário:** são
+- **Lixeira, miniaturas, cache de navegadores, fontes, shaders, pip e temporários do usuário:** são
   arquivos recriáveis; a limpeza remove apenas o conteúdo dentro das categorias
   selecionadas e nunca apaga as pastas-raiz.
 - **Cache do APT / autoremove / Snap e Flatpak não usados:** o app mostra uma

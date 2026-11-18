@@ -80,7 +80,9 @@ if state.get('checks'):
     failures.append('ainda há checkboxes na tela inicial')
 if 'agora' not in state.get('cpu_now', ''):
     failures.append(f"rótulo da CPU: {state.get('cpu_now')!r}")
-if state.get('cat_rows') != ['apt', 'browsers', 'thumbnails', 'tmp', 'trash']:
+expected_cats = ['apt', 'browsers', 'fontconfig', 'mesa_shader',
+                  'pip_cache', 'thumbnails', 'tmp', 'trash']
+if state.get('cat_rows') != expected_cats:
     failures.append(f"categorias: {state.get('cat_rows')}")
 
 if failures:
