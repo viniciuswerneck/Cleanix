@@ -151,3 +151,12 @@ class A11yKeysTest(unittest.TestCase):
             for key in ('a11y.minimize', 'a11y.maximize', 'a11y.close',
                         'a11y.expand', 'a11y.collapse'):
                 self.assertIn(key, catalog, f'{code}: {key}')
+
+
+class XRayResponsiveTest(unittest.TestCase):
+    def test_xray_actions_use_wrapping_flowbox(self):
+        import inspect
+        source = inspect.getsource(dialogs.XRayDialog)
+        self.assertGreaterEqual(source.count('Gtk.FlowBox()'), 2)
+        self.assertIn('adaptive_detail_height', source)
+        self.assertIn('current_dialog_margin', source)
