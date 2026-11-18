@@ -4,7 +4,7 @@ from pathlib import Path
 
 import gi
 gi.require_version('Gdk', '4.0')
-from gi.repository import Gdk
+from gi.repository import Gdk, Gtk
 
 from cleanix import dialogs
 
@@ -157,7 +157,7 @@ class XRayResponsiveTest(unittest.TestCase):
     def test_xray_actions_use_wrapping_flowbox(self):
         import inspect
         source = inspect.getsource(dialogs.XRayDialog)
-        self.assertGreaterEqual(source.count('Gtk.FlowBox()'), 2)
+        self.assertGreaterEqual(source.count('make_flow('), 2)
         self.assertIn('adaptive_detail_height', source)
         self.assertIn('current_dialog_margin', source)
 
@@ -166,5 +166,51 @@ class SpaceResponsiveTest(unittest.TestCase):
     def test_space_controls_wrap(self):
         import inspect
         source = inspect.getsource(dialogs.SpaceAnalysisDialog)
-        self.assertIn('Gtk.FlowBox()', source)
+        self.assertIn('make_flow(', source)
         self.assertIn('current_dialog_margin', source)
+
+
+class ConfirmDefaultTest(unittest.TestCase):
+    @unittest.skipUnless(Gdk.Display.get_default(), 'sem display')
+    def test_confirm_defaults_to_cancel(self):
+        dialog = dialogs.build_confirm_dialog('Titulo', 'Mensagem', 'Limpar')
+        self.assertEqual(dialog.get_cancel_button(), 0)
+        self.assertEqual(dialog.get_default_button(), 0)
+
+
+class FlowFocusTest(unittest.TestCase):
+    @unittest.skipUnless(Gdk.Display.get_default(), 'sem display')
+    def test_flow_children_are_not_focusable(self):
+        flow = dialogs.make_flow(2)
+        button = Gtk.Button(label='x')
+        dialogs.flow_append(flow, button)
+        child = button.get_parent()
+        self.assertIsNotNone(child)
+        self.assertFalse(child.get_focusable())
+
+
+class DefaultButtonTest(unittest.TestCase):
+    def test_explicit_default_is_applied(self):
+        class FakeWindow:
+            def __init__(self):
+                self.default = None
+
+            def set_default_widget(self, widget):
+                self.default = widget
+
+        safe = object()
+        danger = object()
+        window = FakeWindow()
+        dialogs.apply_default_button(window, [danger, safe], default=safe)
+        self.assertIs(window.default, safe)
+
+    def test_every_call_site_passes_explicit_default(self):
+        tree = ast.parse(Path(dialogs.__file__).read_text(encoding='utf-8'))
+        missing = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if ast.unparse(node.func) == 'install_dialog_keys':
+                if not any(kw.arg == 'default' for kw in node.keywords):
+                    missing.append(node.lineno)
+        self.assertEqual(missing, [])

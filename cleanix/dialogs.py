@@ -68,15 +68,21 @@ def show_info(parent, title, message):
     dialog.show(parent)
 
 
-def confirm(parent, title, message, confirm_label, on_confirm):
-    """Pede confirmação explícita antes de executar ``on_confirm``."""
+def build_confirm_dialog(title, message, confirm_label):
+    """Monta a confirmação com Cancelar como botão padrão (Enter seguro)."""
     dialog = Gtk.AlertDialog()
     dialog.set_message(title)
     dialog.set_detail(message)
     dialog.set_modal(True)
     dialog.set_buttons([i18n.t('common.cancel'), confirm_label])
     dialog.set_cancel_button(0)
-    dialog.set_default_button(1)
+    dialog.set_default_button(0)
+    return dialog
+
+
+def confirm(parent, title, message, confirm_label, on_confirm):
+    """Pede confirmação explícita antes de executar ``on_confirm``."""
+    dialog = build_confirm_dialog(title, message, confirm_label)
 
     def on_choice(source, result):
         try:
@@ -213,8 +219,42 @@ def a11y_label(widget, label, tooltip=False):
         widget.set_tooltip_text(label)
 
 
-def install_dialog_keys(window, buttons=None):
-    """Esc/Ctrl+W fecham; Enter só ativa o primeiro botão seguro."""
+def make_flow(max_children, column_spacing=8, row_spacing=8):
+    """FlowBox sem seleção, que quebra linha e mantém os controles alcançáveis."""
+    flow = Gtk.FlowBox()
+    flow.set_selection_mode(Gtk.SelectionMode.NONE)
+    flow.set_max_children_per_line(max_children)
+    flow.set_min_children_per_line(1)
+    flow.set_column_spacing(column_spacing)
+    flow.set_row_spacing(row_spacing)
+    flow.set_halign(Gtk.Align.FILL)
+    flow.set_hexpand(True)
+    return flow
+
+
+def flow_append(flow, widget):
+    """Adiciona ao FlowBox deixando o foco direto no controle, sem parada morta."""
+    flow.insert(widget, -1)
+    child = widget.get_parent()
+    if child is not None:
+        child.set_focusable(False)
+
+
+def apply_default_button(window, buttons=None, default=None):
+    """Aplica o botão padrão explícito; sem ele, cai no primeiro seguro."""
+    if default is not None:
+        window.set_default_widget(default)
+        return default
+    if buttons:
+        index = safe_default_index([b.get_css_classes() for b in buttons])
+        if index is not None:
+            window.set_default_widget(buttons[index])
+            return buttons[index]
+    return None
+
+
+def install_dialog_keys(window, buttons=None, default=None):
+    """Esc/Ctrl+W fecham; Enter só ativa o botão padrão seguro."""
     controller = Gtk.EventControllerKey()
 
     def on_key(_controller, keyval, _keycode, state):
@@ -225,10 +265,7 @@ def install_dialog_keys(window, buttons=None):
 
     controller.connect('key-pressed', on_key)
     window.add_controller(controller)
-    if buttons:
-        index = safe_default_index([b.get_css_classes() for b in buttons])
-        if index is not None:
-            window.set_default_widget(buttons[index])
+    apply_default_button(window, buttons, default)
     return controller
 
 
@@ -299,7 +336,7 @@ class DetailsDialog(Gtk.Window):
         root.append(footer)
         self.set_child(root)
         self._update_total()
-        install_dialog_keys(self, [cancel, clean])
+        install_dialog_keys(self, [cancel, clean], default=cancel)
         first = next((check for check in self._checks.values()
                       if check.get_sensitive()), None)
         if first is not None:
@@ -410,7 +447,7 @@ class _ActionDialog(Gtk.Window):
         flow.set_valign(Gtk.Align.START)
 
         for action in self.actions:
-            flow.insert(self._action_card(action), -1)
+            flow_append(flow, self._action_card(action))
         root.append(flow)
 
         separator = Gtk.Separator()
@@ -428,7 +465,7 @@ class _ActionDialog(Gtk.Window):
         root.append(close)
 
         self.set_child(root)
-        install_dialog_keys(self, [close])
+        install_dialog_keys(self, [close], default=close)
         self.set_focus(close)
 
     def _action_card(self, action):
@@ -565,7 +602,8 @@ class _PreviewCleanupDialog(Gtk.Window):
 
         root.append(footer)
         self.set_child(root)
-        install_dialog_keys(self, [close, self.refresh_btn, self.remove_btn])
+        install_dialog_keys(self, [close, self.refresh_btn, self.remove_btn],
+                             default=close)
         self.set_focus(self.refresh_btn)
         self._scan()
 
@@ -949,7 +987,7 @@ class AdjustmentsDialog(Gtk.Window):
 
         self.set_child(root)
         self._restoring = False
-        install_dialog_keys(self, [close])
+        install_dialog_keys(self, [close], default=close)
         self.set_focus(close)
 
     @staticmethod
@@ -1084,7 +1122,7 @@ class SettingsDialog(Gtk.Window):
 
         self.set_child(root)
         self._recording = False
-        install_dialog_keys(self, [close])
+        install_dialog_keys(self, [close], default=close)
         self.set_focus(self._language_dropdown)
 
     def _row(self, title, description, control):
@@ -1212,7 +1250,7 @@ class HistoryDialog(Gtk.Window):
 
         root.append(footer)
         self.set_child(root)
-        install_dialog_keys(self, [clear, close])
+        install_dialog_keys(self, [clear, close], default=close)
         self.set_focus(close)
 
     def _row(self, entry):
@@ -1320,7 +1358,7 @@ class SmartHealthDialog(Gtk.Window):
         root.append(footer)
         self.set_child(root)
         install_dialog_keys(
-            self, [close, self.install_btn, self.check_btn])
+            self, [close, self.install_btn, self.check_btn], default=close)
         self.set_focus(self.check_btn)
 
         # inicia verificação automaticamente ao abrir
@@ -1510,7 +1548,7 @@ class CompareSnapshotsDialog(Gtk.Window):
         root.append(close)
 
         self.set_child(root)
-        install_dialog_keys(self, [close])
+        install_dialog_keys(self, [close], default=close)
         self.set_focus(close)
         if self._items:
             self._run_compare()
@@ -1704,40 +1742,33 @@ class XRayDialog(Gtk.Window):
         summary_card.append(self.alerts_line)
         root.append(summary_card)
 
-        actions = Gtk.FlowBox()
-        actions.set_selection_mode(Gtk.SelectionMode.NONE)
-        actions.set_max_children_per_line(5)
-        actions.set_min_children_per_line(1)
-        actions.set_column_spacing(8)
-        actions.set_row_spacing(8)
-        actions.set_halign(Gtk.Align.FILL)
-        actions.set_hexpand(True)
+        actions = make_flow(5)
         actions.add_css_class('xray-toolbar')
         self.expand_btn = Gtk.Button(label=i18n.t('xray.expand_all'))
         self.expand_btn.add_css_class('btn-secondary')
         self.expand_btn.add_css_class('xray-action')
         self.expand_btn.connect('clicked', lambda *_: self._expand_all(True))
-        actions.insert(self.expand_btn, -1)
+        flow_append(actions, self.expand_btn)
         self.collapse_btn = Gtk.Button(label=i18n.t('xray.collapse_all'))
         self.collapse_btn.add_css_class('btn-secondary')
         self.collapse_btn.add_css_class('xray-action')
         self.collapse_btn.connect('clicked', lambda *_: self._expand_all(False))
-        actions.insert(self.collapse_btn, -1)
+        flow_append(actions, self.collapse_btn)
         self.copy_summary_btn = Gtk.Button(label=i18n.t('xray.copy_summary'))
         self.copy_summary_btn.add_css_class('btn-secondary')
         self.copy_summary_btn.add_css_class('xray-action')
         self.copy_summary_btn.connect('clicked', lambda *_: self._copy_support_summary())
-        actions.insert(self.copy_summary_btn, -1)
+        flow_append(actions, self.copy_summary_btn)
         self.save_snapshot_btn = Gtk.Button(label=i18n.t('xray.snapshot.save'))
         self.save_snapshot_btn.add_css_class('btn-secondary')
         self.save_snapshot_btn.add_css_class('xray-action')
         self.save_snapshot_btn.connect('clicked', lambda *_: self._save_snapshot())
-        actions.insert(self.save_snapshot_btn, -1)
+        flow_append(actions, self.save_snapshot_btn)
         self.compare_btn = Gtk.Button(label=i18n.t('xray.snapshot.compare'))
         self.compare_btn.add_css_class('btn-secondary')
         self.compare_btn.add_css_class('xray-action')
         self.compare_btn.connect('clicked', lambda *_: self._open_compare())
-        actions.insert(self.compare_btn, -1)
+        flow_append(actions, self.compare_btn)
         root.append(actions)
 
         self.status = _txt('', 'muted', wrap=True)
@@ -1846,45 +1877,38 @@ class XRayDialog(Gtk.Window):
         sep.set_margin_bottom(6)
         root.append(sep)
 
-        footer = Gtk.FlowBox()
-        footer.set_selection_mode(Gtk.SelectionMode.NONE)
-        footer.set_max_children_per_line(5)
-        footer.set_min_children_per_line(1)
-        footer.set_column_spacing(10)
-        footer.set_row_spacing(8)
-        footer.set_halign(Gtk.Align.FILL)
-        footer.set_hexpand(True)
+        footer = make_flow(5, column_spacing=10)
         close = Gtk.Button(label=i18n.t('common.close'))
         close.add_css_class('btn-secondary')
         close.connect('clicked', lambda *_: self.close())
-        footer.insert(close, -1)
+        flow_append(footer, close)
 
         self.footer_refresh_btn = Gtk.Button(label=i18n.t('xray.refresh'))
         self.footer_refresh_btn.add_css_class('btn-secondary')
         self.footer_refresh_btn.connect('clicked', lambda *_: self._collect())
-        footer.insert(self.footer_refresh_btn, -1)
+        flow_append(footer, self.footer_refresh_btn)
 
         self.redact_check = Gtk.CheckButton(
             label='🔒 ' + i18n.t('xray.privacy_check'))
         self.redact_check.set_active(True)
         self.redact_check.set_tooltip_text(i18n.t('xray.privacy_check_tip'))
         self.redact_check.add_css_class('xray-privacy')
-        footer.insert(self.redact_check, -1)
+        flow_append(footer, self.redact_check)
 
         self.export_json_btn = Gtk.Button(label=i18n.t('xray.export_json'))
         self.export_json_btn.add_css_class('btn-secondary')
         self.export_json_btn.connect('clicked', lambda *_: self._export('json'))
-        footer.insert(self.export_json_btn, -1)
+        flow_append(footer, self.export_json_btn)
 
         self.export_csv_btn = Gtk.Button(label=i18n.t('xray.export_csv'))
         self.export_csv_btn.add_css_class('btn-secondary')
         self.export_csv_btn.connect('clicked', lambda *_: self._export('csv'))
-        footer.insert(self.export_csv_btn, -1)
+        flow_append(footer, self.export_csv_btn)
 
         self.export_btn = Gtk.Button(label=i18n.t('xray.export_html'))
         self.export_btn.add_css_class('btn-green')
         self.export_btn.connect('clicked', lambda *_: self._export('html'))
-        footer.insert(self.export_btn, -1)
+        flow_append(footer, self.export_btn)
         root.append(footer)
 
         scroller.set_child(root)
@@ -1892,7 +1916,7 @@ class XRayDialog(Gtk.Window):
 
         install_dialog_keys(self, [close, self.footer_refresh_btn,
                                    self.export_json_btn, self.export_csv_btn,
-                                   self.export_btn])
+                                   self.export_btn], default=close)
         self.set_focus(self.refresh_btn)
 
         self._collect()
@@ -2545,14 +2569,7 @@ class SpaceAnalysisDialog(Gtk.Window):
         folder_row.append(choose)
         root.append(folder_row)
 
-        opts = Gtk.FlowBox()
-        opts.set_selection_mode(Gtk.SelectionMode.NONE)
-        opts.set_max_children_per_line(2)
-        opts.set_min_children_per_line(1)
-        opts.set_column_spacing(12)
-        opts.set_row_spacing(8)
-        opts.set_halign(Gtk.Align.FILL)
-        opts.set_hexpand(True)
+        opts = make_flow(2, column_spacing=12)
         min_box = _hbox(6)
         min_box.append(_txt(i18n.t('space.min_size') + ':', 'cat-name'))
         self.min_combo = Gtk.ComboBoxText()
@@ -2560,40 +2577,33 @@ class SpaceAnalysisDialog(Gtk.Window):
             self.min_combo.append_text(label)
         self.min_combo.set_active(0)
         min_box.append(self.min_combo)
-        opts.insert(min_box, -1)
+        flow_append(opts, min_box)
 
         self.exclude_btn = Gtk.Button(label=i18n.t('space.exclude') + ' (0)')
         self.exclude_btn.add_css_class('btn-secondary')
         self.exclude_btn.connect('clicked', lambda *_: self._manage_excludes())
-        opts.insert(self.exclude_btn, -1)
+        flow_append(opts, self.exclude_btn)
         root.append(opts)
 
-        controls = Gtk.FlowBox()
-        controls.set_selection_mode(Gtk.SelectionMode.NONE)
-        controls.set_max_children_per_line(4)
-        controls.set_min_children_per_line(1)
-        controls.set_column_spacing(8)
-        controls.set_row_spacing(8)
-        controls.set_halign(Gtk.Align.FILL)
-        controls.set_hexpand(True)
+        controls = make_flow(4)
         self.scan_btn = Gtk.Button(label=i18n.t('space.scan'))
         self.scan_btn.add_css_class('btn-green')
         self.scan_btn.connect('clicked', lambda *_: self._start_scan())
-        controls.insert(self.scan_btn, -1)
+        flow_append(controls, self.scan_btn)
         self.cancel_btn = Gtk.Button(label=i18n.t('space.cancel'))
         self.cancel_btn.add_css_class('btn-secondary')
         self.cancel_btn.set_sensitive(False)
         self.cancel_btn.connect('clicked', lambda *_: self._request_cancel())
-        controls.insert(self.cancel_btn, -1)
+        flow_append(controls, self.cancel_btn)
         self.trash_btn = Gtk.Button(label=i18n.t('space.trash.action'))
         self.trash_btn.add_css_class('btn-secondary')
         self.trash_btn.set_sensitive(False)
         self.trash_btn.connect('clicked', lambda *_: self._trash_selected())
-        controls.insert(self.trash_btn, -1)
+        flow_append(controls, self.trash_btn)
         close = Gtk.Button(label=i18n.t('common.close'))
         close.add_css_class('btn-secondary')
         close.connect('clicked', lambda *_: self.close())
-        controls.insert(close, -1)
+        flow_append(controls, close)
         root.append(controls)
 
         self.status = _txt(i18n.t('space.ready'), 'muted', wrap=True)
@@ -2620,7 +2630,8 @@ class SpaceAnalysisDialog(Gtk.Window):
         outer.set_child(root)
         self.set_child(outer)
         install_dialog_keys(
-            self, [self.scan_btn, self.cancel_btn, self.trash_btn, close])
+            self, [self.scan_btn, self.cancel_btn, self.trash_btn, close],
+            default=self.cancel_btn)
         self.set_focus(self.scan_btn)
 
     def _update_exclude_label(self):
@@ -2701,7 +2712,7 @@ class SpaceAnalysisDialog(Gtk.Window):
         actions.append(close)
         root.append(actions)
         dialog.set_child(root)
-        install_dialog_keys(dialog, [add, close])
+        install_dialog_keys(dialog, [add, close], default=close)
         dialog.present()
 
     def _choose_folder(self):
