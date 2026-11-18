@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import heapq
 import os
 
 SKIP_DIR_NAMES = {
@@ -110,12 +111,32 @@ def scan_largest(root: str, top_files: int = 50, top_dirs: int = 30,
                  cancel=None, progress=None, exclude=None, min_size: int = 0):
     """Retorna maiores arquivos e diretórios (tamanho agregado) sob root."""
     root = os.path.abspath(root)
-    file_records = []
     cancelled = False
+    total = 0
+    top_heap = []  # (size, seq, path) mantém os maiores top_files
+    dir_sizes = {}
+    seq = 0
     _emit(progress, 'scan', files=0)
     try:
         for path, sz in _iter_walk(root, cancel=cancel, progress=progress, exclude=exclude):
-            file_records.append((path, sz))
+            total += 1
+            if sz >= int(min_size or 0):
+                heapq.heappush(top_heap, (sz, seq, path))
+                seq += 1
+                if len(top_heap) > top_files:
+                    heapq.heappop(top_heap)
+            parent = os.path.dirname(path)
+            cur = parent
+            while True:
+                if not (cur == root or cur.startswith(root + os.sep)):
+                    break
+                dir_sizes[cur] = dir_sizes.get(cur, 0) + sz
+                if cur == root:
+                    break
+                nxt = os.path.dirname(cur)
+                if nxt == cur:
+                    break
+                cur = nxt
         if cancel and cancel():
             cancelled = True
     except Exception:
@@ -123,33 +144,18 @@ def scan_largest(root: str, top_files: int = 50, top_dirs: int = 30,
     if cancel and cancel():
         cancelled = True
 
-    files = [{'path': p, 'size': sz} for p, sz in file_records if sz >= int(min_size or 0)]
+    files = [{'path': p, 'size': s} for s, _seq, p in top_heap]
     files.sort(key=lambda x: x['size'], reverse=True)
 
-    _emit(progress, 'dirs', files=len(file_records))
-    dir_sizes = {}
-    root_abs = root
-    for path, sz in file_records:
-        parent = os.path.dirname(path)
-        cur = parent
-        while True:
-            if not (cur == root_abs or cur.startswith(root_abs + os.sep)):
-                break
-            dir_sizes[cur] = dir_sizes.get(cur, 0) + sz
-            if cur == root_abs:
-                break
-            nxt = os.path.dirname(cur)
-            if nxt == cur:
-                break
-            cur = nxt
-    dirs = [{'path': p, 'size': s} for p, s in dir_sizes.items() if p != root_abs]
+    _emit(progress, 'dirs', files=total)
+    dirs = [{'path': p, 'size': s} for p, s in dir_sizes.items() if p != root]
     dirs.sort(key=lambda x: x['size'], reverse=True)
 
     return {
         'files': files[:top_files],
         'dirs': dirs[:top_dirs],
         'cancelled': bool(cancelled),
-        'total_files_scanned': len(file_records),
+        'total_files_scanned': total,
     }
 
 

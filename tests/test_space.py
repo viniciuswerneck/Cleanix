@@ -171,3 +171,31 @@ class DuplicateProgressTest(unittest.TestCase):
             scan_events = [e for e in events if e[0] == 'scan']
             self.assertTrue(scan_events)
             self.assertEqual(scan_events[-1][1].get('files'), 205)
+
+
+import heapq
+
+
+class LargestStreamingTest(unittest.TestCase):
+    def test_returns_top_files_by_size(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for i, size in enumerate([10, 50, 20, 40, 30]):
+                (root / f'f{i}.bin').write_bytes(b'x' * size)
+            result = space.scan_largest(str(root), top_files=2, top_dirs=5)
+            self.assertEqual([f['size'] for f in result['files']], [50, 40])
+
+    def test_dir_sizes_accumulate_across_nested_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            a = root / 'a'
+            b = a / 'b'
+            b.mkdir(parents=True)
+            (a / 'one.bin').write_bytes(b'x' * 10)
+            (b / 'two.bin').write_bytes(b'y' * 30)
+            result = space.scan_largest(str(root), top_files=10, top_dirs=10)
+            sizes = {Path(item['path']).name: item['size']
+                     for item in result['dirs']}
+            self.assertEqual(sizes.get('b'), 30)
+            self.assertEqual(sizes.get('a'), 40)
+            self.assertNotIn(Path(root).name, sizes)
