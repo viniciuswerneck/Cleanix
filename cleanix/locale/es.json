@@ -1,4 +1,9 @@
 {
+  "a11y.collapse": "Contraer {name}",
+  "a11y.close": "Cerrar ventana",
+  "a11y.expand": "Expandir {name}",
+  "a11y.maximize": "Maximizar ventana",
+  "a11y.minimize": "Minimizar ventana",
   "about.distro": "Sistema: {name}",
   "about.version": "Cleanix 1.0",
   "action.confirm.button": "Ejecutar",

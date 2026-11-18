@@ -628,3 +628,17 @@ window {
 .btn-danger label {
     color: #FFFFFF;
 }
+
+/* ---------- Foco visível (acessibilidade) ---------- */
+.side-item:focus-visible,
+.win-btn:focus-visible,
+.win-close:focus-visible,
+.status-btn:focus-visible,
+.link-btn:focus-visible,
+.xray-card-header:focus-visible,
+.btn-secondary:focus-visible,
+.btn-danger:focus-visible,
+.btn-green:focus-visible {
+    outline: 2px solid #3295F5;
+    outline-offset: 2px;
+}

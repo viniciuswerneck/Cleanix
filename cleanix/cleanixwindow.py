@@ -207,6 +207,10 @@ class CleanixWindow(Gtk.ApplicationWindow):
         for b in (btn_min, btn_max, btn_close):
             b.set_valign(Gtk.Align.CENTER)
             bar.append(b)
+
+        dialogs.a11y_label(btn_min, i18n.t('a11y.minimize'), tooltip=True)
+        dialogs.a11y_label(btn_max, i18n.t('a11y.maximize'), tooltip=True)
+        dialogs.a11y_label(btn_close, i18n.t('a11y.close'), tooltip=True)
         return bar
 
     def _toggle_max(self):
@@ -283,6 +287,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         row.append(labels)
 
         btn.set_child(row)
+        dialogs.a11y_label(btn, name)
         if on_click is not None:
             btn.connect('clicked', on_click)
         return btn
@@ -617,6 +622,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         cfg_c.append(emoji('⚙️'))
         cfg_c.append(txt(i18n.t('status.settings')))
         cfg.set_child(cfg_c)
+        dialogs.a11y_label(cfg, i18n.t('status.settings'))
         cfg.connect('clicked', lambda *_: self._show_settings())
         bar.append(cfg)
         return bar

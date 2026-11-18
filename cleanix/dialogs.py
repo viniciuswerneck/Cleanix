@@ -300,6 +300,10 @@ class DetailsDialog(Gtk.Window):
         self.set_child(root)
         self._update_total()
         install_dialog_keys(self, [cancel, clean])
+        first = next((check for check in self._checks.values()
+                      if check.get_sensitive()), None)
+        if first is not None:
+            self.set_focus(first)
 
     def _row(self, cat):
         result = self._results.get(cat.key)
@@ -425,6 +429,7 @@ class _ActionDialog(Gtk.Window):
 
         self.set_child(root)
         install_dialog_keys(self, [close])
+        self.set_focus(close)
 
     def _action_card(self, action):
         card = _vbox(8)
@@ -561,6 +566,7 @@ class _PreviewCleanupDialog(Gtk.Window):
         root.append(footer)
         self.set_child(root)
         install_dialog_keys(self, [close, self.refresh_btn, self.remove_btn])
+        self.set_focus(self.refresh_btn)
         self._scan()
 
     def _make_text_area(self, min_height=160):
@@ -944,6 +950,7 @@ class AdjustmentsDialog(Gtk.Window):
         self.set_child(root)
         self._restoring = False
         install_dialog_keys(self, [close])
+        self.set_focus(close)
 
     @staticmethod
     def _make_switch(state):
@@ -1078,6 +1085,7 @@ class SettingsDialog(Gtk.Window):
         self.set_child(root)
         self._recording = False
         install_dialog_keys(self, [close])
+        self.set_focus(self._language_dropdown)
 
     def _row(self, title, description, control):
         row = _hbox(12)
@@ -1205,6 +1213,7 @@ class HistoryDialog(Gtk.Window):
         root.append(footer)
         self.set_child(root)
         install_dialog_keys(self, [clear, close])
+        self.set_focus(close)
 
     def _row(self, entry):
         row = _hbox(10)
@@ -1312,6 +1321,7 @@ class SmartHealthDialog(Gtk.Window):
         self.set_child(root)
         install_dialog_keys(
             self, [close, self.install_btn, self.check_btn])
+        self.set_focus(self.check_btn)
 
         # inicia verificação automaticamente ao abrir
         GLib.idle_add(self._start)
@@ -1501,6 +1511,7 @@ class CompareSnapshotsDialog(Gtk.Window):
 
         self.set_child(root)
         install_dialog_keys(self, [close])
+        self.set_focus(close)
         if self._items:
             self._run_compare()
         else:
@@ -1725,7 +1736,8 @@ class XRayDialog(Gtk.Window):
         root.append(self.status)
 
         # BIOS
-        self.bios_details = self._make_text_area(180)
+        self.bios_details = self._make_text_area(
+            adaptive_detail_height(180), i18n.t('xray.bios'))
         self.bios_source = _txt('', 'xray-source')
         self.bios_full_btn = Gtk.Button(label='🔒 ' + i18n.t('xray.details_full'))
         self.bios_full_btn.add_css_class('btn-secondary')
@@ -1746,7 +1758,8 @@ class XRayDialog(Gtk.Window):
         root.append(self.bios_card['card'])
 
         # Hardware
-        self.hw_details = self._make_text_area(220)
+        self.hw_details = self._make_text_area(
+            adaptive_detail_height(220), i18n.t('xray.hardware'))
         self.hw_source = _txt('', 'xray-source')
         self.hw_full_btn = Gtk.Button(label='🔒 ' + i18n.t('xray.details_full'))
         self.hw_full_btn.add_css_class('btn-secondary')
@@ -1767,7 +1780,8 @@ class XRayDialog(Gtk.Window):
         root.append(self.hw_card['card'])
 
         # Rede
-        self.network_details = self._make_text_area(160)
+        self.network_details = self._make_text_area(
+            adaptive_detail_height(160), i18n.t('xray.section.network'))
         network_box = _vbox(10)
         network_box.append(self.network_details['scroll'])
         network_box.append(self._make_copy_button(
@@ -1780,7 +1794,8 @@ class XRayDialog(Gtk.Window):
         root.append(self.network_card['card'])
 
         # Sistema
-        self.system_details = self._make_text_area(160)
+        self.system_details = self._make_text_area(
+            adaptive_detail_height(160), i18n.t('xray.section.systeminfo'))
         system_box = _vbox(10)
         system_box.append(self.system_details['scroll'])
         system_box.append(self._make_copy_button(
@@ -1799,6 +1814,7 @@ class XRayDialog(Gtk.Window):
         self.global_search = Gtk.SearchEntry()
         self.global_search.set_placeholder_text(i18n.t('xray.search_all'))
         self.global_search.add_css_class('xray-search')
+        a11y_label(self.global_search, i18n.t('xray.search_all'))
         self.global_search.connect(
             'search-changed', lambda *_: self._update_all_prog_lists())
         self.prog_box.append(self.global_search)
@@ -1866,10 +1882,11 @@ class XRayDialog(Gtk.Window):
         install_dialog_keys(self, [close, self.footer_refresh_btn,
                                    self.export_json_btn, self.export_csv_btn,
                                    self.export_btn])
+        self.set_focus(self.refresh_btn)
 
         self._collect()
 
-    def _make_text_area(self, min_height=160):
+    def _make_text_area(self, min_height=160, label=None):
         view = Gtk.TextView()
         view.set_editable(False)
         view.set_cursor_visible(False)
@@ -1881,6 +1898,8 @@ class XRayDialog(Gtk.Window):
         view.set_pixels_above_lines(2)
         view.set_pixels_below_lines(2)
         view.add_css_class('xray-detail')
+        if label:
+            a11y_label(view, label)
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(min_height)
@@ -1939,6 +1958,7 @@ class XRayDialog(Gtk.Window):
         chevron = _txt('▸', 'xray-chevron')
         row.append(chevron)
         header.set_child(row)
+        a11y_label(header, i18n.t('a11y.expand', name=title))
 
         body = _vbox(10)
         body.add_css_class('xray-card-body')
@@ -1955,7 +1975,7 @@ class XRayDialog(Gtk.Window):
         data = {
             'card': card, 'header': header, 'body': body, 'revealer': revealer,
             'chevron': chevron, 'badge': badge_lbl, 'subtitle': subtitle_lbl,
-            'expanded': False, 'on_open': on_open,
+            'expanded': False, 'on_open': on_open, 'title': title,
         }
         header.connect('clicked', lambda *_: self._toggle_card(data))
         return data
@@ -1966,6 +1986,9 @@ class XRayDialog(Gtk.Window):
         card['expanded'] = expand
         card['revealer'].set_reveal_child(expand)
         card['chevron'].set_text('▾' if expand else '▸')
+        a11y_label(card['header'], i18n.t(
+            'a11y.collapse' if expand else 'a11y.expand',
+            name=card.get('title', '')))
         if expand and card.get('on_open'):
             card['on_open']()
 
@@ -2573,6 +2596,7 @@ class SpaceAnalysisDialog(Gtk.Window):
         self.set_child(outer)
         install_dialog_keys(
             self, [self.scan_btn, self.cancel_btn, self.trash_btn, close])
+        self.set_focus(self.scan_btn)
 
     def _update_exclude_label(self):
         self.exclude_btn.set_label(f"{i18n.t('space.exclude')} ({len(self._excludes)})")

@@ -127,3 +127,27 @@ class DialogKeyWiringTest(unittest.TestCase):
             if 'install_dialog_keys' not in calls:
                 missing.append(node.name)
         self.assertEqual(missing, [])
+
+
+class FocusCssTest(unittest.TestCase):
+    def test_custom_controls_show_focus(self):
+        css = (Path(dialogs.__file__).parent / 'styles.css').read_text(
+            encoding='utf-8')
+        for selector in ('.side-item:focus-visible',
+                         '.xray-card-header:focus-visible',
+                         '.win-btn:focus-visible'):
+            self.assertIn(selector, css)
+
+
+class A11yKeysTest(unittest.TestCase):
+    def tearDown(self):
+        from cleanix import i18n
+        i18n.set_language('pt_BR')
+
+    def test_new_keys_exist_in_every_language(self):
+        from cleanix import i18n
+        for code in i18n.LANGUAGES:
+            catalog = i18n.catalog_keys(code)
+            for key in ('a11y.minimize', 'a11y.maximize', 'a11y.close',
+                        'a11y.expand', 'a11y.collapse'):
+                self.assertIn(key, catalog, f'{code}: {key}')
