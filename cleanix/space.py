@@ -173,59 +173,17 @@ def find_duplicates(root: str, min_size: int = 1024 * 1024, top_groups: int = 50
                     cancel=None, progress=None, exclude=None):
     """Encontra grupos de arquivos duplicados por conteúdo (tamanho+hash)."""
     root = os.path.abspath(root)
-    excludes = _normalize_excludes(exclude)
     by_size = {}
     cancelled = False
     _emit(progress, 'scan', files=0)
 
-    stack = [root]
-    seen_dirs = set()
-    count = 0
-    while stack:
-        if cancel and cancel():
-            cancelled = True
-            break
-        current = stack.pop()
-        if _should_skip_dir(current) or _is_excluded(current, excludes):
-            continue
-        try:
-            st = os.lstat(current)
-            dir_key = (st.st_dev, st.st_ino)
-            if dir_key in seen_dirs:
-                continue
-            seen_dirs.add(dir_key)
-        except OSError:
-            continue
-        try:
-            with os.scandir(current) as it:
-                for entry in it:
-                    if cancel and cancel():
-                        cancelled = True
-                        break
-                    try:
-                        if entry.is_symlink():
-                            continue
-                        if _is_excluded(entry.path, excludes):
-                            continue
-                        if entry.is_dir(follow_symlinks=False):
-                            stack.append(entry.path)
-                        elif entry.is_file(follow_symlinks=False):
-                            try:
-                                sz = int(entry.stat(follow_symlinks=False).st_size)
-                            except OSError:
-                                continue
-                            count += 1
-                            if count % 200 == 0:
-                                _emit(progress, 'scan', files=count)
-                            if sz >= min_size:
-                                by_size.setdefault(sz, []).append(entry.path)
-                    except OSError:
-                        continue
-        except OSError:
-            continue
-        if cancelled:
-            break
-    _emit(progress, 'scan', files=count)
+    for path, sz in _iter_walk(root, cancel=cancel, progress=progress,
+                               exclude=exclude):
+        if sz >= min_size:
+            by_size.setdefault(sz, []).append(path)
+    if cancel and cancel():
+        cancelled = True
+
 
     groups = []
     candidates = [(sz, paths) for sz, paths in by_size.items() if len(paths) > 1]

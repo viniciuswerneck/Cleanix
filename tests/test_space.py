@@ -154,3 +154,20 @@ class TrashSelectionTest(unittest.TestCase):
     def test_non_duplicate_files_ok(self):
         ok, err = space.validate_trash_selection(['/a/b'], [])
         self.assertTrue(ok)
+
+
+class DuplicateProgressTest(unittest.TestCase):
+    def test_reports_scan_progress(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for i in range(205):
+                (root / f'f{i}.bin').write_bytes(b'x' * 1024)
+            events = []
+
+            def progress(stage, info):
+                events.append((stage, dict(info)))
+
+            space.find_duplicates(str(root), min_size=1, progress=progress)
+            scan_events = [e for e in events if e[0] == 'scan']
+            self.assertTrue(scan_events)
+            self.assertEqual(scan_events[-1][1].get('files'), 205)
