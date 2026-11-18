@@ -109,6 +109,143 @@ def startup_content_limit(screen_height, reserved=320):
     return max(160, min(340, screen_height - reserved))
 
 
+# ---- responsividade e acessibilidade -------------------------------------
+
+COMPACT_HEIGHT = 700
+DIALOG_MARGIN = 40
+MIN_DIALOG_WIDTH = 480
+MIN_DIALOG_HEIGHT = 360
+WORKAREA_RESERVE = 80
+
+
+def dialog_size_for_workarea(preferred_width, preferred_height,
+                             workarea_width, workarea_height):
+    """Limita o tamanho preferido do diálogo à área útil disponível."""
+    def clamp(preferred, available, minimum):
+        if preferred <= 0 or preferred <= available:
+            return preferred
+        return max(minimum, available)
+
+    width = clamp(preferred_width, workarea_width - DIALOG_MARGIN,
+                  MIN_DIALOG_WIDTH)
+    height = clamp(preferred_height, workarea_height - DIALOG_MARGIN,
+                   MIN_DIALOG_HEIGHT)
+    return width, height
+
+
+def detail_area_height(preferred, workarea_height):
+    """Encolhe áreas de detalhe em telas baixas."""
+    if workarea_height < COMPACT_HEIGHT:
+        return max(120, preferred - 60)
+    return preferred
+
+
+def dialog_margin(workarea_height):
+    """Margem interna menor no modo compacto."""
+    return 12 if workarea_height < COMPACT_HEIGHT else 18
+
+
+def workarea_from_geometry(width, height):
+    """Aproxima a área útil: GTK4 não expõe get_workarea()."""
+    return width, max(MIN_DIALOG_HEIGHT, height - WORKAREA_RESERVE)
+
+
+def parse_screen_size(value):
+    """Interpreta o override ``LARGURAxALTURA`` usado no harness."""
+    if not value:
+        return None
+    match = re.fullmatch(r'(\d+)x(\d+)', str(value).strip())
+    if not match:
+        return None
+    width, height = int(match.group(1)), int(match.group(2))
+    if width <= 0 or height <= 0:
+        return None
+    return width, height
+
+
+def primary_workarea():
+    """Área útil do primeiro monitor (ou override de teste)."""
+    override = parse_screen_size(os.environ.get('CLEANIX_SCREEN_SIZE', ''))
+    if override is not None:
+        return workarea_from_geometry(*override)
+    display = Gdk.Display.get_default()
+    if display is None:
+        return None
+    monitors = display.get_monitors()
+    if monitors is None or monitors.get_n_items() == 0:
+        return None
+    geometry = monitors.get_item(0).get_geometry()
+    return workarea_from_geometry(geometry.width, geometry.height)
+
+
+def fit_dialog_to_monitor(window, width, height):
+    """Aplica o tamanho preferido já limitado ao monitor."""
+    area = primary_workarea()
+    if area is None:
+        window.set_default_size(width, height)
+        return width, height
+    size = dialog_size_for_workarea(width, height, *area)
+    window.set_default_size(*size)
+    return size
+
+
+def safe_default_index(button_classes):
+    """Índice do primeiro botão que pode receber Enter com segurança."""
+    for index, classes in enumerate(button_classes):
+        classes = set(classes)
+        if 'btn-danger' not in classes and 'btn-green' not in classes:
+            return index
+    return None
+
+
+def is_close_key(keyval, state):
+    """Esc ou Ctrl+W fecham diálogos."""
+    if keyval == Gdk.KEY_Escape:
+        return True
+    return bool(state & Gdk.ModifierType.CONTROL_MASK) and keyval in (
+        Gdk.KEY_w, Gdk.KEY_W)
+
+
+def a11y_label(widget, label, tooltip=False):
+    """Define o nome acessível (e opcionalmente o tooltip) de um controle."""
+    widget.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    if tooltip:
+        widget.set_tooltip_text(label)
+
+
+def install_dialog_keys(window, buttons=None):
+    """Esc/Ctrl+W fecham; Enter só ativa o primeiro botão seguro."""
+    controller = Gtk.EventControllerKey()
+
+    def on_key(_controller, keyval, _keycode, state):
+        if is_close_key(keyval, state):
+            window.close()
+            return True
+        return False
+
+    controller.connect('key-pressed', on_key)
+    window.add_controller(controller)
+    if buttons:
+        index = safe_default_index([b.get_css_classes() for b in buttons])
+        if index is not None:
+            window.set_default_widget(buttons[index])
+    return controller
+
+
+def adaptive_detail_height(preferred):
+    """Altura de detalhe conforme a tela atual."""
+    area = primary_workarea()
+    workarea_height = area[1] if area else COMPACT_HEIGHT
+    return detail_area_height(preferred, workarea_height)
+
+
+def current_dialog_margin():
+    """Margem interna conforme a tela atual."""
+    area = primary_workarea()
+    workarea_height = area[1] if area else COMPACT_HEIGHT
+    return dialog_margin(workarea_height)
+
+
 class DetailsDialog(Gtk.Window):
     """Detalhes por categoria, com seleção compartilhada com a janela."""
 

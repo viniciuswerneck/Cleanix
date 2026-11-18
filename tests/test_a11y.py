@@ -1,0 +1,107 @@
+import ast
+import unittest
+from pathlib import Path
+
+import gi
+gi.require_version('Gdk', '4.0')
+from gi.repository import Gdk
+
+from cleanix import dialogs
+
+
+class DialogSizeTest(unittest.TestCase):
+    def test_fits_height_on_small_workarea(self):
+        self.assertEqual(
+            dialogs.dialog_size_for_workarea(760, 620, 1024, 600), (760, 560))
+
+    def test_keeps_natural_height_and_clamps_width(self):
+        self.assertEqual(
+            dialogs.dialog_size_for_workarea(1080, -1, 1024, 560), (984, -1))
+
+    def test_keeps_size_when_screen_is_big(self):
+        self.assertEqual(
+            dialogs.dialog_size_for_workarea(520, 320, 1920, 1080), (520, 320))
+
+    def test_never_below_usable_minimum(self):
+        self.assertEqual(
+            dialogs.dialog_size_for_workarea(520, 320, 400, 300), (480, 360))
+
+    def test_compact_margin(self):
+        self.assertEqual(dialogs.dialog_margin(560), 12)
+        self.assertEqual(dialogs.dialog_margin(1080), 18)
+
+    def test_workarea_reserves_panel_space(self):
+        self.assertEqual(dialogs.workarea_from_geometry(1024, 600), (1024, 520))
+        self.assertEqual(dialogs.workarea_from_geometry(1024, 400), (1024, 360))
+
+    def test_screen_size_override(self):
+        self.assertEqual(dialogs.parse_screen_size('1024x600'), (1024, 600))
+        self.assertIsNone(dialogs.parse_screen_size('grande'))
+        self.assertIsNone(dialogs.parse_screen_size('1024'))
+
+    def test_detail_height_shrinks_only_on_short_screens(self):
+        self.assertEqual(dialogs.detail_area_height(220, 560), 160)
+        self.assertEqual(dialogs.detail_area_height(160, 560), 120)
+        self.assertEqual(dialogs.detail_area_height(220, 1080), 220)
+
+
+class KeyboardTest(unittest.TestCase):
+    def test_escape_and_ctrl_w_close(self):
+        self.assertTrue(dialogs.is_close_key(Gdk.KEY_Escape, 0))
+        self.assertTrue(dialogs.is_close_key(
+            Gdk.KEY_w, Gdk.ModifierType.CONTROL_MASK))
+        self.assertTrue(dialogs.is_close_key(
+            Gdk.KEY_W, Gdk.ModifierType.CONTROL_MASK))
+
+    def test_other_keys_do_not_close(self):
+        self.assertFalse(dialogs.is_close_key(Gdk.KEY_w, 0))
+        self.assertFalse(dialogs.is_close_key(
+            Gdk.KEY_q, Gdk.ModifierType.CONTROL_MASK))
+
+
+class SafeDefaultTest(unittest.TestCase):
+    def test_prefers_non_destructive_button(self):
+        classes = [['btn-secondary'], ['btn-danger']]
+        self.assertEqual(dialogs.safe_default_index(classes), 0)
+
+    def test_skips_dangerous_and_green_actions(self):
+        self.assertIsNone(dialogs.safe_default_index([['btn-danger']]))
+        self.assertIsNone(dialogs.safe_default_index([['btn-green']]))
+
+    def test_picks_later_safe_button(self):
+        classes = [['btn-danger'], ['btn-secondary']]
+        self.assertEqual(dialogs.safe_default_index(classes), 1)
+
+    def test_empty_list_has_no_default(self):
+        self.assertIsNone(dialogs.safe_default_index([]))
+
+
+class FakeWidget:
+    def __init__(self):
+        self.properties = []
+        self.tooltip = None
+
+    def update_property(self, properties, values):
+        self.properties.append((properties, values))
+
+    def set_tooltip_text(self, text):
+        self.tooltip = text
+
+
+class A11yLabelTest(unittest.TestCase):
+    def test_sets_accessible_label(self):
+        widget = FakeWidget()
+        dialogs.a11y_label(widget, 'Fechar janela')
+        self.assertEqual(widget.properties[0][1], ['Fechar janela'])
+        self.assertEqual(widget.properties[0][0],
+                         [dialogs.Gtk.AccessibleProperty.LABEL])
+        self.assertIsNone(widget.tooltip)
+
+    def test_sets_tooltip_only_when_asked(self):
+        widget = FakeWidget()
+        dialogs.a11y_label(widget, 'Fechar janela', tooltip=True)
+        self.assertEqual(widget.tooltip, 'Fechar janela')
+
+
+if __name__ == '__main__':
+    unittest.main()
