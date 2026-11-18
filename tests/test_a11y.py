@@ -105,3 +105,25 @@ class A11yLabelTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DialogKeyWiringTest(unittest.TestCase):
+    def test_every_dialog_installs_keys(self):
+        tree = ast.parse(Path(dialogs.__file__).read_text(encoding='utf-8'))
+        missing = []
+        for node in tree.body:
+            if not isinstance(node, ast.ClassDef):
+                continue
+            bases = [ast.unparse(base) for base in node.bases]
+            if not any(base.endswith('Gtk.Window') for base in bases):
+                continue
+            init = next((item for item in node.body
+                         if isinstance(item, ast.FunctionDef)
+                         and item.name == '__init__'), None)
+            if init is None:
+                continue
+            calls = [ast.unparse(item.func) for item in ast.walk(init)
+                     if isinstance(item, ast.Call)]
+            if 'install_dialog_keys' not in calls:
+                missing.append(node.name)
+        self.assertEqual(missing, [])

@@ -254,7 +254,7 @@ class DetailsDialog(Gtk.Window):
         self.set_title(i18n.t('details.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(560, -1)
+        fit_dialog_to_monitor(self, 560, -1)
         self.add_css_class('dialog')
 
         self._results = results
@@ -299,6 +299,7 @@ class DetailsDialog(Gtk.Window):
         root.append(footer)
         self.set_child(root)
         self._update_total()
+        install_dialog_keys(self, [cancel, clean])
 
     def _row(self, cat):
         result = self._results.get(cat.key)
@@ -380,7 +381,7 @@ class _ActionDialog(Gtk.Window):
         self.set_title(heading)
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(1080, -1)
+        fit_dialog_to_monitor(self, 1080, -1)
         self.add_css_class('dialog')
 
         root = _vbox(12)
@@ -423,6 +424,7 @@ class _ActionDialog(Gtk.Window):
         root.append(close)
 
         self.set_child(root)
+        install_dialog_keys(self, [close])
 
     def _action_card(self, action):
         card = _vbox(8)
@@ -504,7 +506,7 @@ class _PreviewCleanupDialog(Gtk.Window):
         self.set_title(i18n.t(self.title_key))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(560, 420)
+        fit_dialog_to_monitor(self, 560, 420)
         self.add_css_class('dialog')
 
         self._items = []
@@ -558,6 +560,7 @@ class _PreviewCleanupDialog(Gtk.Window):
 
         root.append(footer)
         self.set_child(root)
+        install_dialog_keys(self, [close, self.refresh_btn, self.remove_btn])
         self._scan()
 
     def _make_text_area(self, min_height=160):
@@ -893,7 +896,7 @@ class AdjustmentsDialog(Gtk.Window):
         self.set_title(i18n.t('adjust.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(560, -1)
+        fit_dialog_to_monitor(self, 560, -1)
         self.add_css_class('dialog')
 
         self._restoring = True
@@ -940,6 +943,7 @@ class AdjustmentsDialog(Gtk.Window):
 
         self.set_child(root)
         self._restoring = False
+        install_dialog_keys(self, [close])
 
     @staticmethod
     def _make_switch(state):
@@ -990,7 +994,7 @@ class SettingsDialog(Gtk.Window):
         self.set_title(i18n.t('settings.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(520, -1)
+        fit_dialog_to_monitor(self, 520, -1)
         self.add_css_class('dialog')
 
         self._settings = settings.load_settings()
@@ -1073,6 +1077,7 @@ class SettingsDialog(Gtk.Window):
 
         self.set_child(root)
         self._recording = False
+        install_dialog_keys(self, [close])
 
     def _row(self, title, description, control):
         row = _hbox(12)
@@ -1157,7 +1162,7 @@ class HistoryDialog(Gtk.Window):
         self.set_title(i18n.t('history.dialog.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(520, -1)
+        fit_dialog_to_monitor(self, 520, -1)
         self.add_css_class('dialog')
 
         self._on_clear = on_clear
@@ -1199,6 +1204,7 @@ class HistoryDialog(Gtk.Window):
 
         root.append(footer)
         self.set_child(root)
+        install_dialog_keys(self, [clear, close])
 
     def _row(self, entry):
         row = _hbox(10)
@@ -1242,7 +1248,7 @@ class SmartHealthDialog(Gtk.Window):
         self.set_title(i18n.t('smart.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(620, 420)
+        fit_dialog_to_monitor(self, 620, 420)
         self.add_css_class('dialog')
         self.add_css_class('smart-dialog')
 
@@ -1304,6 +1310,8 @@ class SmartHealthDialog(Gtk.Window):
 
         root.append(footer)
         self.set_child(root)
+        install_dialog_keys(
+            self, [close, self.install_btn, self.check_btn])
 
         # inicia verificação automaticamente ao abrir
         GLib.idle_add(self._start)
@@ -1434,7 +1442,7 @@ class CompareSnapshotsDialog(Gtk.Window):
         self.set_title(i18n.t('xray.compare.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(720, 520)
+        fit_dialog_to_monitor(self, 720, 520)
         self.add_css_class('dialog')
         self._current_provider = current_provider
         self._items = snapshots.list_snapshots()
@@ -1492,6 +1500,7 @@ class CompareSnapshotsDialog(Gtk.Window):
         root.append(close)
 
         self.set_child(root)
+        install_dialog_keys(self, [close])
         if self._items:
             self._run_compare()
         else:
@@ -1612,7 +1621,7 @@ class XRayDialog(Gtk.Window):
         self.set_title(i18n.t('xray.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(760, 620)
+        fit_dialog_to_monitor(self, 760, 620)
         self.add_css_class('dialog')
         self.add_css_class('smart-dialog')
 
@@ -1854,9 +1863,9 @@ class XRayDialog(Gtk.Window):
         scroller.set_child(root)
         self.set_child(scroller)
 
-        key = Gtk.EventControllerKey()
-        key.connect('key-pressed', self._on_key)
-        self.add_controller(key)
+        install_dialog_keys(self, [close, self.footer_refresh_btn,
+                                   self.export_json_btn, self.export_csv_btn,
+                                   self.export_btn])
 
         self._collect()
 
@@ -1989,12 +1998,6 @@ class XRayDialog(Gtk.Window):
         except Exception as exc:
             log.warning('Falha ao copiar texto: %s', exc)
             self._set_status(i18n.t('xray.unavailable'))
-
-    def _on_key(self, _controller, keyval, _keycode, _state):
-        if keyval == Gdk.KEY_Escape:
-            self.close()
-            return True
-        return False
 
     def _expand_all(self, expand):
         cards = [self.bios_card, self.hw_card, self.network_card,
@@ -2471,7 +2474,7 @@ class SpaceAnalysisDialog(Gtk.Window):
         self.set_title(i18n.t('space.title'))
         self.set_modal(True)
         self.set_transient_for(parent)
-        self.set_default_size(760, 560)
+        fit_dialog_to_monitor(self, 760, 560)
         self.add_css_class('dialog')
 
         self._folder = str(Path.home())
@@ -2568,6 +2571,8 @@ class SpaceAnalysisDialog(Gtk.Window):
         root.append(self.notebook)
         outer.set_child(root)
         self.set_child(outer)
+        install_dialog_keys(
+            self, [self.scan_btn, self.cancel_btn, self.trash_btn, close])
 
     def _update_exclude_label(self):
         self.exclude_btn.set_label(f"{i18n.t('space.exclude')} ({len(self._excludes)})")
@@ -2577,8 +2582,8 @@ class SpaceAnalysisDialog(Gtk.Window):
         dialog.set_title(i18n.t('space.exclude.title'))
         dialog.set_modal(True)
         dialog.set_transient_for(self)
-        dialog.set_default_size(520, 320)
         dialog.add_css_class('dialog')
+        fit_dialog_to_monitor(dialog, 520, 320)
 
         root = _vbox(8)
         root.set_margin_top(12); root.set_margin_bottom(12)
@@ -2647,6 +2652,7 @@ class SpaceAnalysisDialog(Gtk.Window):
         actions.append(close)
         root.append(actions)
         dialog.set_child(root)
+        install_dialog_keys(dialog, [add, close])
         dialog.present()
 
     def _choose_folder(self):
