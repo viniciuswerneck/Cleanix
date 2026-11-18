@@ -19,6 +19,7 @@
       <li>Análise de arquivos grandes e duplicados, com envio à Lixeira opcional e confirmado</li>
     </ul>
   </description>
+  <url type="homepage">https://github.com/viniciuswerneck/Cleanix</url>
   <launchable type="desktop-id">br.cleanix.Cleanix.desktop</launchable>
   <provides>
     <binary>cleanix</binary>
@@ -28,4 +29,7 @@
     <category>System</category>
   </categories>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-17"/>
+  </releases>
 </component>
