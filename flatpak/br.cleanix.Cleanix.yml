@@ -1,6 +1,6 @@
 app-id: br.cleanix.Cleanix
 runtime: org.gnome.Platform
-runtime-version: '46'
+runtime-version: '50'
 sdk: org.gnome.Sdk
 command: cleanix
 finish-args:
@@ -19,14 +19,24 @@ modules:
   - name: cleanix
     buildsystem: simple
     build-commands:
-      - install -Dm755 cleanix/main.py /app/bin/cleanix || true
-      - mkdir -p /app/share/cleanix
-      - cp -a cleanix /app/share/cleanix/
-      - install -Dm644 data/br.cleanix.Cleanix.desktop /app/share/applications/br.cleanix.Cleanix.desktop
+      - install -d /app/share/cleanix
+      - cp -a cleanix/. /app/share/cleanix/
+      - find /app/share/cleanix -name __pycache__ -type d -prune -exec rm -rf {} +
+      - install -Dm755 flatpak/launcher.sh /app/bin/cleanix
+      - install -Dm644 flatpak/make-desktop.sh /app/share/cleanix/make-desktop.sh
+      - bash flatpak/make-desktop.sh data/br.cleanix.Cleanix.desktop /app/share/applications/br.cleanix.Cleanix.desktop
       - install -Dm644 data/br.cleanix.Cleanix.svg /app/share/icons/hicolor/scalable/apps/br.cleanix.Cleanix.svg
       - install -Dm644 data/br.cleanix.Cleanix.metainfo.xml /app/share/metainfo/br.cleanix.Cleanix.metainfo.xml
-      - printf '%s\n' '#!/bin/sh' 'exec python3 -m cleanix.main "$@"' > /app/bin/cleanix
-      - chmod +x /app/bin/cleanix
     sources:
       - type: dir
         path: ..
+        skip:
+          - .git
+          - .superpowers
+          - build-dir
+          - .flatpak-builder
+          - docs
+          - tests
+          - tools
+          - 'preview_*.png'
+          - mocup.png

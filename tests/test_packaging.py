@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -77,3 +78,53 @@ class InstallScriptTest(unittest.TestCase):
         script = (ROOT / 'install.sh').read_text(encoding='utf-8')
         self.assertIn('desktop-file-validate', script)
         self.assertIn('appstreamcli validate', script)
+
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    yaml = None
+
+
+class FlatpakManifestTest(unittest.TestCase):
+    @unittest.skipUnless(yaml, 'PyYAML ausente')
+    def test_manifest_contract(self):
+        manifest = yaml.safe_load(
+            (ROOT / 'flatpak' / 'br.cleanix.Cleanix.yml').read_text(
+                encoding='utf-8'))
+        self.assertEqual(manifest['app-id'], APP_ID)
+        self.assertEqual(manifest['runtime'], 'org.gnome.Platform')
+        self.assertEqual(str(manifest['runtime-version']), '50')
+        self.assertEqual(manifest['command'], 'cleanix')
+        self.assertNotIn('|| true', json.dumps(manifest))
+        module = manifest['modules'][0]
+        commands = '\n'.join(module['build-commands'])
+        self.assertIn('launcher.sh', commands)
+        self.assertIn('make-desktop.sh', commands)
+        self.assertIn('skip', module['sources'][0])
+        for skipped in ('.git', 'tests', 'docs', 'build-dir'):
+            self.assertIn(skipped, module['sources'][0]['skip'])
+
+    def test_launcher_sets_pythonpath_and_runs_module(self):
+        text = (ROOT / 'flatpak' / 'launcher.sh').read_text(encoding='utf-8')
+        self.assertIn('PYTHONPATH=/app/share', text)
+        self.assertIn('python3 -m cleanix.main', text)
+
+    def test_generated_desktop_is_valid(self):
+        generated = ROOT / 'flatpak' / 'make-desktop.sh'
+        self.assertTrue(generated.exists())
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / f'{APP_ID}.desktop'
+            subprocess.run(
+                ['bash', str(generated),
+                 str(ROOT / 'data' / 'br.cleanix.Cleanix.desktop'), str(out)],
+                check=True)
+            text = out.read_text(encoding='utf-8')
+            self.assertNotIn('@PROJECT_DIR@', text)
+            self.assertIn('Exec=cleanix', text)
+            self.assertNotIn('\nPath=', text)
+            if shutil.which('desktop-file-validate'):
+                result = subprocess.run(
+                    ['desktop-file-validate', str(out)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
