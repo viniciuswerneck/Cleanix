@@ -27,6 +27,9 @@ CATEGORY_ICONS = {
     'thumbnails': '🖼️',
     'browsers': '🌐',
     'tmp': '🗂️',
+    'fontconfig': '🔤',
+    'mesa_shader': '🎮',
+    'pip_cache': '🐍',
     'apt': '📦',
 }
 
