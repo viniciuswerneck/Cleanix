@@ -159,6 +159,27 @@ def scan_largest(root: str, top_files: int = 50, top_dirs: int = 30,
     }
 
 
+PREFIX_HASH_BYTES = 64 * 1024
+
+
+def _file_hash_prefix(path: str, limit: int = PREFIX_HASH_BYTES, cancel=None):
+    h = hashlib.sha256()
+    try:
+        with open(path, 'rb') as f:
+            remaining = limit
+            while remaining > 0:
+                if cancel and cancel():
+                    return None
+                chunk = f.read(min(1024 * 256, remaining))
+                if not chunk:
+                    break
+                h.update(chunk)
+                remaining -= len(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
 def _file_hash(path: str, cancel=None):
     h = hashlib.sha256()
     try:
@@ -201,31 +222,53 @@ def find_duplicates(root: str, min_size: int = 1024 * 1024, top_groups: int = 50
         if cancel and cancel():
             cancelled = True
             break
-        by_hash = {}
+        by_prefix = {}
         for p in paths:
             if cancel and cancel():
                 cancelled = True
                 break
-            hv = _file_hash(p, cancel=cancel)
+            pv = _file_hash_prefix(p, PREFIX_HASH_BYTES, cancel=cancel)
             hashed += 1
             if hashed % 20 == 0 or hashed == total_candidates:
-                _emit(progress, 'hash', done=hashed, total=total_candidates, groups=len(groups))
-            if hv is None:
+                _emit(progress, 'hash', done=hashed,
+                       total=total_candidates, groups=len(groups))
+            if pv is None:
                 if cancel and cancel():
                     cancelled = True
                 continue
-            by_hash.setdefault(hv, []).append(p)
+            by_prefix.setdefault(pv, []).append(p)
         if cancelled:
             break
-        for hv, same in by_hash.items():
-            if len(same) > 1:
-                groups.append({
-                    'hash': hv,
-                    'size': sz,
-                    'count': len(same),
-                    'wasted': sz * (len(same) - 1),
-                    'files': sorted(same),
-                })
+        for pv, same_prefix in by_prefix.items():
+            if len(same_prefix) <= 1:
+                continue
+            if sz <= PREFIX_HASH_BYTES:
+                by_full = {pv: same_prefix}
+            else:
+                by_full = {}
+                for p in same_prefix:
+                    if cancel and cancel():
+                        cancelled = True
+                        break
+                    hv = _file_hash(p, cancel=cancel)
+                    if hv is None:
+                        if cancel and cancel():
+                            cancelled = True
+                        continue
+                    by_full.setdefault(hv, []).append(p)
+            if cancelled:
+                break
+            for hv, same in by_full.items():
+                if len(same) > 1:
+                    groups.append({
+                        'hash': hv,
+                        'size': sz,
+                        'count': len(same),
+                        'wasted': sz * (len(same) - 1),
+                        'files': sorted(same),
+                    })
+        if cancelled:
+            break
     groups.sort(key=lambda g: g['wasted'], reverse=True)
     _emit(progress, 'hash', done=hashed, total=total_candidates, groups=len(groups))
 

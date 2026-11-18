@@ -1,3 +1,4 @@
+import hashlib
 import os
 import tempfile
 import unittest
@@ -199,3 +200,29 @@ class LargestStreamingTest(unittest.TestCase):
             self.assertEqual(sizes.get('b'), 30)
             self.assertEqual(sizes.get('a'), 40)
             self.assertNotIn(Path(root).name, sizes)
+
+
+class DuplicatePrefixHashTest(unittest.TestCase):
+    def test_same_size_different_prefix_not_duplicates(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            size = 2 * 1024 * 1024
+            (root / 'a.bin').write_bytes(b'A' + b'x' * (size - 1))
+            (root / 'b.bin').write_bytes(b'B' + b'x' * (size - 1))
+            result = space.find_duplicates(str(root), min_size=1)
+            self.assertEqual(result['groups'], [])
+
+    def test_same_content_still_grouped_with_full_hash(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            content = (b'abc123' * 400000)[:2 * 1024 * 1024]
+            (root / 'a.bin').write_bytes(content)
+            (root / 'b.bin').write_bytes(content)
+            result = space.find_duplicates(str(root), min_size=1)
+            self.assertEqual(len(result['groups']), 1)
+            group = result['groups'][0]
+            self.assertEqual(group['count'], 2)
+            self.assertEqual(len(group['hash']), 64)
+            self.assertEqual(
+                group['hash'],
+                hashlib.sha256(content).hexdigest())
