@@ -160,3 +160,11 @@ class XRayResponsiveTest(unittest.TestCase):
         self.assertGreaterEqual(source.count('Gtk.FlowBox()'), 2)
         self.assertIn('adaptive_detail_height', source)
         self.assertIn('current_dialog_margin', source)
+
+
+class SpaceResponsiveTest(unittest.TestCase):
+    def test_space_controls_wrap(self):
+        import inspect
+        source = inspect.getsource(dialogs.SpaceAnalysisDialog)
+        self.assertIn('Gtk.FlowBox()', source)
+        self.assertIn('current_dialog_margin', source)
