@@ -1,5 +1,7 @@
+import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -54,3 +56,24 @@ class LicenseTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class InstallScriptTest(unittest.TestCase):
+    def test_installs_metainfo_and_substitutes_project_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, XDG_DATA_HOME=tmp)
+            result = subprocess.run(
+                ['bash', str(ROOT / 'install.sh')],
+                capture_output=True, text=True, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            apps = Path(tmp) / 'applications' / f'{APP_ID}.desktop'
+            metainfo = Path(tmp) / 'metainfo' / f'{APP_ID}.metainfo.xml'
+            self.assertTrue(metainfo.exists())
+            text = apps.read_text(encoding='utf-8')
+            self.assertNotIn('@PROJECT_DIR@', text)
+            self.assertIn(f'Path={ROOT}', text)
+
+    def test_validates_metadata_when_tools_exist(self):
+        script = (ROOT / 'install.sh').read_text(encoding='utf-8')
+        self.assertIn('desktop-file-validate', script)
+        self.assertIn('appstreamcli validate', script)
