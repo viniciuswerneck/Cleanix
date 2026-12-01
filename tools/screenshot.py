@@ -59,6 +59,8 @@ def main():
                         help='arquivo PNG de saída')
     parser.add_argument('--scroll', choices=('top', 'bottom'), default='top',
                         help='posição do conteúdo rolável')
+    parser.add_argument('--size', default=None,
+                        help='tamanho da janela, ex.: 1024x600')
     parser.add_argument('--language', choices=i18n.LANGUAGES, default=None,
                         help='idioma da captura')
     args = parser.parse_args()
@@ -73,6 +75,9 @@ def main():
 
     def on_activate(*_args):
         win = CleanixWindow(app)
+        if args.size:
+            width, height = (int(v) for v in args.size.lower().split('x'))
+            win.set_default_size(width, height)
         win.present()
 
         def capture():

@@ -13,7 +13,7 @@ gi.require_version('Gdk', '4.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 from . import (charts, dialogs, history, i18n, memory, reminders, scanner, settings,
-              icons, systeminfo, theme)
+              icons, layout, systeminfo, theme)
 
 C = theme.COLORS
 
@@ -63,13 +63,6 @@ def vbox(spacing=4, **kw):
 
 def hbox(spacing=8, **kw):
     return Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=spacing, **kw)
-
-
-def vsep():
-    s = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-    s.set_margin_top(6)
-    s.set_margin_bottom(6)
-    return s
 
 
 def sidebar_icon(name, active=False):
@@ -296,32 +289,51 @@ class CleanixWindow(Gtk.ApplicationWindow):
         scroller.set_hexpand(True)
         scroller.set_vexpand(True)
 
-        content = vbox(16)
-        content.set_margin_top(16)
-        content.set_margin_bottom(16)
-        content.set_margin_start(16)
-        content.set_margin_end(16)
+        content = vbox(14)
+        content.set_margin_top(18)
+        content.set_margin_bottom(18)
+        content.set_margin_start(18)
+        content.set_margin_end(18)
         scroller.set_child(content)
 
-        content.append(self._block_health())
-        content.append(self._block_cleanup())
-        content.append(self._block_memory())
-        content.append(self._block_disk_cpu())
+        top = layout.ResponsiveRow()
+        top.add(self._block_health(), 2)
+        top.add(self._block_metrics(), 1)
+        content.append(top)
+
+        content.append(self._block_shortcuts())
+
+        middle = layout.ResponsiveRow()
+        middle.add(self._block_categories(), 3)
+        middle.add(self._block_performance(), 2)
+        content.append(middle)
+
+        content.append(self._block_storage())
         content.append(self._block_bottom())
         return scroller
 
-    # ---- Bloco 1: saúde ----
+    def _card_head(self, icon, tone, title):
+        head = hbox(10)
+        head.append(icons.tile(icon, tone, 16))
+        label = txt(title, 'card-title')
+        label.set_valign(Gtk.Align.CENTER)
+        head.append(label)
+        return head
+
+    # ---- Saúde ----
     def _block_health(self):
-        card = hbox(16)
+        card = hbox(22)
         card.add_css_class('card')
+        card.add_css_class('health-card')
 
-        geral = hbox(18)
-        self.health_ring = charts.make_health_ring(128)
-        geral.append(self.health_ring)
+        self.health_ring = charts.make_health_ring(116)
+        self.health_ring.set_valign(Gtk.Align.CENTER)
+        card.append(self.health_ring)
 
-        info = vbox(4)
+        info = vbox(6)
         info.set_valign(Gtk.Align.CENTER)
-        self.health_title = txt(i18n.t('health.ok.title'), 'h1')
+        info.set_hexpand(True)
+        self.health_title = txt(i18n.t('health.ok.title'), 'h1', wrap=True)
         info.append(self.health_title)
         self.last_check_label = txt(i18n.t('health.not_checked'), 'sub')
         info.append(self.last_check_label)
@@ -329,98 +341,199 @@ class CleanixWindow(Gtk.ApplicationWindow):
         ok = hbox(6)
         self.health_icon = icons.image('circle-check', 'green', 16)
         ok.append(self.health_icon)
-        self.health_text = txt(i18n.t('health.ok.message'), 'ok-text')
+        self.health_text = txt(i18n.t('health.ok.message'), 'ok-text',
+                               wrap=True)
         ok.append(self.health_text)
         info.append(ok)
 
-        geral.append(info)
-        geral.set_hexpand(True)
-        card.append(geral)
-
-        card.append(vsep())
-        card.append(self._metric('disk', 'hard-drive', i18n.t('metric.disk_free'),
-                                 C['green']))
-        card.append(vsep())
-        card.append(self._metric('mem', 'memory-stick', i18n.t('metric.memory'),
-                                 C['blue']))
-        card.append(vsep())
-        card.append(self._metric('cpu', 'cpu', i18n.t('metric.cpu'),
-                                 C['purple']))
+        self.cleanup_review_btn = Gtk.Button(label=i18n.t('cleanup.review'))
+        self.cleanup_review_btn.add_css_class('btn-green')
+        self.cleanup_review_btn.set_halign(Gtk.Align.START)
+        self.cleanup_review_btn.set_margin_top(8)
+        self.cleanup_review_btn.connect('clicked',
+                                        lambda *_: self._open_details())
+        info.append(self.cleanup_review_btn)
+        card.append(info)
         return card
 
-    def _metric(self, key, icon, label, color):
-        box = vbox(4)
-        box.set_size_request(120, -1)
+    # ---- Métricas (disco, memória, CPU) ----
+    def _block_metrics(self):
+        card = vbox(14)
+        card.add_css_class('card')
+        card.set_valign(Gtk.Align.FILL)
+        for key, icon, label in (
+            ('disk', 'hard-drive', i18n.t('metric.disk_free')),
+            ('mem', 'memory-stick', i18n.t('metric.memory')),
+            ('cpu', 'cpu', i18n.t('metric.cpu')),
+        ):
+            card.append(self._metric(key, icon, label))
+        return card
 
-        head = hbox(8)
-        head.append(icons.image(icon, METRIC_TONES[key], 16))
-        head.append(txt(label, 'metric-label'))
-        box.append(head)
+    def _metric(self, key, icon, label):
+        tone = METRIC_TONES[key]
+        row = hbox(12)
+        row.append(icons.tile(icon, tone, 16))
 
-        value = txt('—', 'metric-value')
+        col = vbox(3)
+        col.set_hexpand(True)
+        top = hbox(8)
+        name = txt(label, 'metric-label')
+        name.set_hexpand(True)
+        top.append(name)
+        value = txt(i18n.t('metric.loading'), 'metric-value')
+        value.add_css_class('metric-loading')
+        top.append(value)
+        col.append(top)
+
+        bar = charts.make_bar(0.0, C[tone], width=120, height=6)
+        bar.set_hexpand(True)
+        col.append(bar)
         pct = txt('', 'metric-pct')
-        box.append(value)
-        box.append(pct)
-
-        bar = charts.make_bar(0.0, color, width=140, height=14)
-        bar.set_margin_top(4)
-        box.append(bar)
+        col.append(pct)
+        row.append(col)
 
         self.metric_labels[key] = (value, pct)
         self.metric_bars[key] = bar
-        return box
+        return row
 
-    # ---- Painel: memória RAM ----
-    def _block_memory(self):
+    def _set_metric(self, key, value=None, detail=None, fraction=None):
+        value_lbl, detail_lbl = self.metric_labels[key]
+        if value is not None:
+            value_lbl.set_text(value)
+            value_lbl.remove_css_class('metric-loading')
+        if detail is not None:
+            detail_lbl.set_text(detail)
+        if fraction is not None:
+            self.metric_bars[key].set_fraction(fraction)
+
+    # ---- Atalhos ----
+    def _block_shortcuts(self):
+        row = layout.ResponsiveRow()
+        for icon, tone, title_key, desc_key, action in (
+            ('sparkles', 'orange', 'sidebar.cleanup', 'shortcut.cleanup.desc',
+             self._open_details),
+            ('gauge', 'green', 'sidebar.optimize', 'shortcut.optimize.desc',
+             self._open_optimizer),
+            ('scan-search', 'blue', 'sidebar.xray', 'shortcut.xray.desc',
+             self._open_xray),
+        ):
+            title = i18n.t(title_key)
+            btn = Gtk.Button()
+            btn.add_css_class('shortcut')
+            inner = hbox(12)
+            inner.append(icons.tile(icon, tone, 18))
+            texts = vbox(2)
+            texts.set_hexpand(True)
+            texts.set_valign(Gtk.Align.CENTER)
+            texts.append(txt(title, 'shortcut-title'))
+            texts.append(txt(i18n.t(desc_key), 'shortcut-desc', wrap=True))
+            inner.append(texts)
+            inner.append(icons.image('arrow-right', 'neutral', 16))
+            btn.set_child(inner)
+            dialogs.a11y_label(btn, title)
+            btn.connect('clicked', lambda _b, act=action: act())
+            row.add(btn, 1)
+        return row
+
+    # ---- Categorias de limpeza ----
+    def _block_categories(self):
+        card = vbox(12)
+        card.add_css_class('card')
+        card.append(self._card_head('sparkles', 'orange',
+                                    i18n.t('cleanup.categories_title')))
+
+        summary = hbox(16)
+        info = vbox(2)
+        info.set_hexpand(True)
+        info.set_valign(Gtk.Align.CENTER)
+        info.append(txt(i18n.t('cleanup.recoverable'), 'metric-label'))
+        self.recoverable_label = txt('—', 'big-number')
+        info.append(self.recoverable_label)
+        self.recoverable_sub = txt(i18n.t('cleanup.calculating'), 'muted',
+                                   wrap=True)
+        info.append(self.recoverable_sub)
+        summary.append(info)
+
+        self.cat_donut = charts.make_donut(
+            [(1.0, C['track'])],
+            center_markup="<span size='large' weight='bold'>—</span>",
+            size=112, thickness=16)
+        summary.append(self.cat_donut)
+        card.append(summary)
+
+        self.cat_list = vbox(4)
+        for cat in self.categories:
+            r = hbox(10)
+            r.add_css_class('cat-line')
+            r.append(icons.tile(*dialogs.category_icon(cat.key), size=15))
+            name_lbl = txt(i18n.t(f'category.{cat.key}'), 'cat-name')
+            name_lbl.set_hexpand(True)
+            name_lbl.set_valign(Gtk.Align.CENTER)
+            r.append(name_lbl)
+            size_lbl = txt('—', 'cat-size')
+            size_lbl.set_valign(Gtk.Align.CENTER)
+            r.append(size_lbl)
+            self.cat_rows[cat.key] = size_lbl
+            self.cat_list.append(r)
+        card.append(self.cat_list)
+        return card
+
+    # ---- Desempenho ao vivo (CPU e memória) ----
+    def _block_performance(self):
         card = vbox(10)
         card.add_css_class('card')
 
-        head = hbox(8)
-        head.append(icons.image('memory-stick', 'purple'))
-        head.append(txt(i18n.t('memory.title'), 'card-title'))
+        head = self._card_head('activity', 'green', i18n.t('perf.title'))
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
         head.append(spacer)
-
-        self.memory_release_btn = Gtk.Button(
-            label=i18n.t('memory.release'))
+        self.memory_release_btn = Gtk.Button(label=i18n.t('memory.release'))
         self.memory_release_btn.add_css_class('btn-secondary')
         self.memory_release_btn.connect('clicked',
                                         lambda *_: self._open_memory())
         head.append(self.memory_release_btn)
         card.append(head)
 
-        body = hbox(18)
+        cpu_head = hbox(8)
+        cpu_title = txt(i18n.t('cpu.title'), 'metric-label')
+        cpu_title.set_hexpand(True)
+        cpu_head.append(cpu_title)
+        cores = os.cpu_count() or 1
+        self.cpu_now_label = txt(
+            i18n.t('cpu.now', pct='—',
+                   cores=i18n.tn('metric.cores', cores)), 'muted')
+        cpu_head.append(self.cpu_now_label)
+        card.append(cpu_head)
+        self.line_chart = charts.make_line_chart(width=180, height=70,
+                                                 color=C['orange'])
+        self.line_chart.set_values(self._line_values)
+        self.line_chart.set_vexpand(True)
+        card.append(self.line_chart)
 
-        info = vbox(2)
-        info.set_size_request(230, -1)
-        info.set_valign(Gtk.Align.CENTER)
-        self.memory_panel_value = txt('—', 'big-number')
-        info.append(self.memory_panel_value)
+        mem_head = hbox(8)
+        mem_head.set_margin_top(6)
+        mem_title = txt(i18n.t('memory.title'), 'metric-label')
+        mem_title.set_hexpand(True)
+        mem_head.append(mem_title)
+        self.memory_panel_value = txt('—', 'metric-value')
+        mem_head.append(self.memory_panel_value)
+        card.append(mem_head)
         self.memory_panel_sub = txt(i18n.t('memory.reading'), 'muted')
-        info.append(self.memory_panel_sub)
+        card.append(self.memory_panel_sub)
+        self.memory_chart = charts.make_line_chart(
+            width=180, height=70, color=C['purple'])
+        self.memory_chart.set_values(self._memory_values)
+        self.memory_chart.set_vexpand(True)
+        card.append(self.memory_chart)
 
         stats = hbox(16)
-        stats.set_margin_top(4)
-        self.memory_available_label = txt(i18n.t('memory.available', value='—'),
-                                          'muted')
+        self.memory_available_label = txt(
+            i18n.t('memory.available', value='—'), 'muted')
         self.memory_cache_label = txt(i18n.t('memory.cache', value='—'),
                                       'muted')
         stats.append(self.memory_available_label)
         stats.append(self.memory_cache_label)
-        info.append(stats)
-        body.append(info)
-
-        chart_box = vbox(2)
-        chart_box.set_hexpand(True)
-        chart_box.set_valign(Gtk.Align.CENTER)
-        self.memory_chart = charts.make_line_chart(
-            width=320, height=96, color=C['blue'])
-        self.memory_chart.set_values(self._memory_values)
-        chart_box.append(self.memory_chart)
-        body.append(chart_box)
-
-        card.append(body)
+        card.append(stats)
         return card
 
     def _refresh_memory_panel(self, mem=None):
@@ -448,82 +561,23 @@ class CleanixWindow(Gtk.ApplicationWindow):
             self, on_released=self._refresh_memory_panel)
         dialog.present()
 
-    # ---- Bloco 2: limpeza ----
-    def _block_cleanup(self):
-        card = vbox(10)
+    # ---- Armazenamento ----
+    def _block_storage(self):
+        card = vbox(12)
         card.add_css_class('card')
+        card.append(self._card_head('hard-drive', 'blue',
+                                    i18n.t('storage.title')))
 
-        head = hbox(8)
-        head.append(icons.image('sparkles', 'orange'))
-        head.append(txt(i18n.t('cleanup.title'), 'card-title'))
-        card.append(head)
-
-        body = hbox(18)
-
-        info = vbox(6)
-        info.set_size_request(300, -1)
-        info.set_valign(Gtk.Align.CENTER)
-        info.append(txt(i18n.t('cleanup.recoverable'), 'metric-label'))
-        self.recoverable_label = txt('—', 'big-number')
-        info.append(self.recoverable_label)
-        self.recoverable_sub = txt(i18n.t('cleanup.calculating'), 'muted',
-                                   wrap=True)
-        info.append(self.recoverable_sub)
-
-        self.cleanup_review_btn = Gtk.Button(
-            label=i18n.t('cleanup.review'))
-        self.cleanup_review_btn.add_css_class('btn-green')
-        self.cleanup_review_btn.set_margin_top(4)
-        self.cleanup_review_btn.connect('clicked',
-                                        lambda *_: self._open_details())
-        info.append(self.cleanup_review_btn)
-        body.append(info)
-
-        self.cat_list = vbox(6)
-        self.cat_list.set_hexpand(True)
-        self.cat_list.set_valign(Gtk.Align.CENTER)
-        for cat in self.categories:
-            r = hbox(10)
-            r.append(icons.tile(*dialogs.category_icon(cat.key), size=15))
-            name_lbl = txt(i18n.t(f'category.{cat.key}'), 'cat-name')
-            name_lbl.set_hexpand(True)
-            r.append(name_lbl)
-            size_lbl = txt('—', 'cat-size')
-            r.append(size_lbl)
-            self.cat_rows[cat.key] = size_lbl
-            self.cat_list.append(r)
-        body.append(self.cat_list)
-
-        self.cat_donut = charts.make_donut(
-            [(1.0, C['track'])],
-            center_markup="<span size='large' weight='bold'>—</span>",
-            size=125, thickness=20)
-        body.append(self.cat_donut)
-        card.append(body)
-        return card
-
-    # ---- Bloco 3: disco e CPU ----
-    def _block_disk_cpu(self):
-        row = hbox(16)
-
-        disk = vbox(10)
-        disk.add_css_class('card')
-        disk.set_hexpand(True)
-
-        d_head = hbox(8)
-        d_head.append(icons.image('hard-drive', 'blue'))
-        d_head.append(txt(i18n.t('disk.title'), 'card-title'))
-        disk.append(d_head)
-
-        d_mid = hbox(16)
+        top = hbox(20)
         self.disk_donut = charts.make_donut(
             [(0.5, C['blue']), (0.5, C['green'])],
             center_markup="<span size='x-large' weight='bold'>—</span>",
-            size=150, thickness=22)
-        d_mid.append(self.disk_donut)
+            size=120, thickness=18)
+        top.append(self.disk_donut)
 
-        legend = vbox(10)
+        legend = vbox(8)
         legend.set_valign(Gtk.Align.CENTER)
+        legend.append(txt(i18n.t('disk.title'), 'metric-label'))
         l1 = hbox(8)
         l1.append(markup(f'<span foreground="{C["blue"]}">●</span>'))
         self.disk_used_label = txt(i18n.t('disk.used', value='—'), 'legend')
@@ -534,59 +588,39 @@ class CleanixWindow(Gtk.ApplicationWindow):
         l2.append(self.disk_free_label)
         legend.append(l1)
         legend.append(l2)
-        d_mid.append(legend)
-        disk.append(d_mid)
-
         self.disk_total_label = txt(i18n.t('disk.total', value='—'), 'muted')
-        disk.append(self.disk_total_label)
+        legend.append(self.disk_total_label)
+        top.append(legend)
+        card.append(top)
+
+        card.append(Gtk.Separator())
 
         disks_head = hbox(8)
-        disks_head.set_margin_top(8)
         disks_head.append(txt(i18n.t('disks.section'), 'metric-label'))
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
         disks_head.append(spacer)
-        self.disks_refresh_btn = Gtk.Button(label=i18n.t('disks.refresh'))
+        self.disks_refresh_btn = Gtk.Button()
+        self.disks_refresh_btn.set_child(icons.button_content(
+            'refresh-cw', i18n.t('disks.refresh'), 'neutral'))
         self.disks_refresh_btn.add_css_class('status-btn')
+        dialogs.a11y_label(self.disks_refresh_btn, i18n.t('disks.refresh'))
         self.disks_refresh_btn.connect('clicked',
                                        lambda *_: self._refresh_disks_list())
         disks_head.append(self.disks_refresh_btn)
-        disk.append(disks_head)
+        card.append(disks_head)
 
         self.disks_list = vbox(4)
-        disk.append(self.disks_list)
+        card.append(self.disks_list)
         self._refresh_disks_list()
-        row.append(disk)
+        return card
 
-        cpu = vbox(10)
-        cpu.add_css_class('card')
-        cpu.set_hexpand(True)
-
-        c_head = hbox(8)
-        c_head.append(icons.image('activity', 'green'))
-        c_head.append(txt(i18n.t('cpu.title'), 'card-title'))
-        cpu.append(c_head)
-
-        self.line_chart = charts.make_line_chart(width=180, height=120)
-        self.line_chart.set_values(self._line_values)
-        cpu.append(self.line_chart)
-
-        cores = os.cpu_count() or 1
-        self.cpu_now_label = txt(
-            i18n.t('cpu.now', pct='—',
-                   cores=i18n.tn('metric.cores', cores)), 'muted')
-        cpu.append(self.cpu_now_label)
-        row.append(cpu)
-        return row
-
-    # ---- Bloco 5: últimas ações ----
+    # ---- Últimas ações ----
     def _block_bottom(self):
         b = vbox(10)
         b.add_css_class('card')
 
-        head = hbox(8)
-        head.append(icons.image('clock', 'blue'))
-        head.append(txt(i18n.t('history.title'), 'card-title'))
+        head = self._card_head('clock', 'blue', i18n.t('history.title'))
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
         head.append(spacer)
@@ -679,23 +713,21 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         total = disk.total or 1
 
-        value, pct = self.metric_labels['disk']
-        value.set_text(systeminfo.format_bytes(disk.free))
-        pct.set_text(i18n.t('metric.free_pct',
-                            pct=i18n.format_number(free_pct, 0)))
-        self.metric_bars['disk'].set_fraction(disk.free / total)
+        self._set_metric(
+            'disk', systeminfo.format_bytes(disk.free),
+            i18n.t('metric.free_pct', pct=i18n.format_number(free_pct, 0)),
+            disk.free / total)
 
         mem = systeminfo.get_mem_info()
-        value, pct = self.metric_labels['mem']
-        value.set_text(systeminfo.format_bytes(mem.used))
-        pct.set_text(i18n.t('metric.used_pct',
-                            pct=i18n.format_number(mem.percent_used, 0)))
-        self.metric_bars['mem'].set_fraction(mem.percent_used / 100.0)
+        self._set_metric(
+            'mem', systeminfo.format_bytes(mem.used),
+            i18n.t('metric.used_pct',
+                   pct=i18n.format_number(mem.percent_used, 0)),
+            mem.percent_used / 100.0)
         self._refresh_memory_panel(mem)
 
         cores = os.cpu_count() or 1
-        _, cpu_pct = self.metric_labels['cpu']
-        cpu_pct.set_text(i18n.tn('metric.cores', cores))
+        self._set_metric('cpu', detail=i18n.tn('metric.cores', cores))
 
         used_frac = disk.used / total
         free_frac = disk.free / total
@@ -733,6 +765,11 @@ class CleanixWindow(Gtk.ApplicationWindow):
         total = self._recoverable_total()
 
         self.recoverable_label.set_text(systeminfo.format_bytes(total))
+        if total > 0:
+            self.cleanup_review_btn.set_label(i18n.t(
+                'cleanup.review_size', size=systeminfo.format_bytes(total)))
+        else:
+            self.cleanup_review_btn.set_label(i18n.t('cleanup.review'))
         if total:
             self.recoverable_sub.set_text(i18n.t('cleanup.found'))
         else:
@@ -933,15 +970,21 @@ class CleanixWindow(Gtk.ApplicationWindow):
             pct = info.get('pct_used') or 0
             is_disk = info.get('type') == 'disk'
 
-            row = hbox(8)
+            row = hbox(10)
             if is_disk:
+                row.add_css_class('disk-row')
+                if shown:
+                    row.set_margin_top(8)
                 row.append(icons.image('hard-drive', 'blue', 16))
                 label = f"{name}" + (f" · {model}" if model and model != name else "")
             else:
-                label = f"   └ {name}" + (f" ({mount})" if mount else "")
-            left = txt(label, 'cat-name' if is_disk else 'muted')
+                row.add_css_class('part-row')
+                row.set_margin_start(26)
+                label = f"{name}" + (f" ({mount})" if mount else "")
+            left = txt(label, 'cat-name' if is_disk else 'part-name')
             left.set_hexpand(True)
             left.set_wrap(True)
+            left.set_valign(Gtk.Align.CENTER)
             row.append(left)
 
             if mounted and mount:
@@ -986,9 +1029,8 @@ class CleanixWindow(Gtk.ApplicationWindow):
     def _tick_cpu(self):
         percent, self._cpu_sample = systeminfo.sample_cpu(self._cpu_sample)
 
-        value, _pct = self.metric_labels['cpu']
-        value.set_text(systeminfo.format_percent(percent))
-        self.metric_bars['cpu'].set_fraction(percent / 100.0)
+        self._set_metric('cpu', systeminfo.format_percent(percent),
+                         fraction=percent / 100.0)
 
         cores = os.cpu_count() or 1
         self.cpu_now_label.set_text(

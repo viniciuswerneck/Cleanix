@@ -198,7 +198,7 @@ window {
     color: @text_muted;
 }
 .metric-value {
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 800;
     color: @text;
 }
@@ -855,3 +855,49 @@ tooltip > box {
 .icon-tile.tone-neutral { background-color: rgba(255, 255, 255, 0.06); }
 .icon-tile.tone-on { background-color: rgba(255, 255, 255, 0.08); }
 .icon-tile.tone-active { background-color: alpha(@orange_light, 0.15); }
+
+/* ---------- Tela inicial (direção B) ---------- */
+.health-card {
+    padding: 20px 22px;
+}
+.metric-loading {
+    font-size: 13px;
+    font-weight: 400;
+    color: @text_muted;
+}
+.shortcut {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: none;
+    color: @text;
+}
+.shortcut:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.shortcut:focus-visible {
+    outline: 2px solid @blue;
+    outline-offset: 2px;
+}
+.shortcut-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: @text;
+}
+.shortcut-desc {
+    font-size: 12px;
+    color: @text_muted;
+}
+.cat-line {
+    padding: 3px 0;
+}
+.part-name {
+    font-size: 12px;
+    color: @text_muted;
+}
+.part-row .muted {
+    font-size: 12px;
+}

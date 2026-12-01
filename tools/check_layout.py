@@ -55,6 +55,16 @@ def on_activate(_app):
         state['cpu_now'] = win.cpu_now_label.get_text()
         state['cat_rows'] = sorted(win.cat_rows)
         state['results'] = {k: v.available for k, v in win.results.items()}
+        state['shortcuts'] = len([w for w in walk(win)
+                                  if 'shortcut' in w.get_css_classes()])
+        state['metrics'] = {k: v[0].get_text()
+                            for k, v in win.metric_labels.items()}
+        # troca de idioma reconstrói a tela sem traceback
+        win._apply_language('en')
+        state['titles_en'] = [
+            w.get_text() for w in walk(win) if isinstance(w, Gtk.Label)
+            and 'card-title' in w.get_css_classes()]
+        win._apply_language('pt_BR')
         app.quit()
         return GLib.SOURCE_REMOVE
 
@@ -66,16 +76,22 @@ app.run([])
 
 print('resultado:', state)
 failures = []
-expected = ['Limpeza', 'Memória RAM', 'Uso do Disco', 'Uso de CPU',
+expected = ['Categorias de limpeza', 'Desempenho ao vivo', 'Armazenamento',
             'Últimas Ações']
+expected_en = ['Cleanup categories', 'Live performance', 'Storage']
 if errors:
     failures.append(f'{len(errors)} traceback(s)')
 if state.get('card_titles') != expected:
     failures.append(f"ordem dos painéis: {state.get('card_titles')}")
-if 'O que deseja fazer?' in state.get('texts', []):
-    failures.append('bloco "O que deseja fazer?" ainda existe')
-if state.get('review_label') != 'Revisar e limpar':
-    failures.append(f"botão principal: {state.get('review_label')!r}")
+if state.get('shortcuts') != 3:
+    failures.append(f"atalhos: {state.get('shortcuts')}")
+review = state.get('review_label') or ''
+if review != 'Revisar e limpar' and not review.startswith('Revisar e limpar · '):
+    failures.append(f"botão principal: {review!r}")
+if '—' in state.get('metrics', {}).values():
+    failures.append(f"métrica sem valor: {state.get('metrics')}")
+if state.get('titles_en', [])[:3] != expected_en:
+    failures.append(f"títulos após trocar idioma: {state.get('titles_en')}")
 if state.get('checks'):
     failures.append('ainda há checkboxes na tela inicial')
 if 'agora' not in state.get('cpu_now', ''):
@@ -90,4 +106,4 @@ if failures:
     for error in errors:
         print(error)
     sys.exit(1)
-print('OK: tela inicial reorganizada')
+print('OK: tela inicial (direção B)')
