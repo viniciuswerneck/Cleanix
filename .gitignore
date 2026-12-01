@@ -17,3 +17,6 @@ venv/
 # Flatpak
 build-dir/
 .flatpak-builder/
+
+# Brainstorming visual (superpowers)
+.superpowers/
