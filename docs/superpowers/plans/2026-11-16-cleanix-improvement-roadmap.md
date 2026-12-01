@@ -20,9 +20,12 @@
 - [x] 3.2 Desempenho: ajustes na análise de espaço para pastas grandes — varredura em fluxo com heap/agregação online e pré-hash por prefixo em duplicados, contratos preservados
 - [ ] 3.3 Qualidade: ampliar testes em bordas críticas
 
+## Rodada visual (2026-12-01)
+- [x] Redesign visual direção B ("CCleaner refinado"): paleta central, CSS novo, ícones Lucide no lugar de emojis, tela inicial reorganizada e responsiva, acabamento dos diálogos — spec `docs/superpowers/specs/2026-12-01-visual-refresh-design.md`, plano `docs/superpowers/plans/2026-12-01-visual-refresh.md`. Relatório HTML do Raio-X ficou de fora (rodada futura).
+
 ## Estado salvo (para continuar depois)
 - **Branch:** `feat/funcionalidades-reais` (commits locais; sem push no último lote).
-- **Última verificação:** `python3 -m unittest discover -s tests` → **244 testes OK**.
+- **Última verificação:** `python3 -m unittest discover -s tests` → **273 testes OK** (2026-12-01).
 - **Principais entregas recentes:** análise de espaço com progresso/resultado parcial, exclusões e filtro de tamanho, mover selecionados para Lixeira com prévia/confirmação e regra de manter cópia em duplicados; lembretes opt-in; acessibilidade básica (Esc/Ctrl+W, Enter seguro, foco visível e rótulos); responsividade de Raio-X, Análise de espaço e diálogos em telas de 1024×600; empacotamento Flatpak local validado (manifesto/runtime 50, metainfo/licença, build instalado); docs de limpeza segura/troubleshooting.
 - **Arquivos-chave:** `cleanix/space.py`, `cleanix/dialogs.py` (`SpaceAnalysisDialog`, `XRayDialog` e helpers de layout/teclado), `tests/test_space.py`, `tests/test_a11y.py`, `tests/test_packaging.py`, `tools/screenshot_dialog.py`, `README.md`, `LICENSE`, `data/br.cleanix.Cleanix.metainfo.xml`, `flatpak/br.cleanix.Cleanix.yml`.
 - **Próximos passos sugeridos:** **3.3** (ampliar testes em bordas críticas), conforme prioridade. Publicação no Flathub (screenshots/submissão) segue como passo futuro.

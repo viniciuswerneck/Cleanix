@@ -11,6 +11,10 @@ do sistema.
 
 ## Recursos
 
+- Visual escuro "CCleaner refinado": paleta única em `cleanix/theme.py`,
+  cartões com degradê sutil, ícones de linha próprios em pastilhas coloridas
+  ([Lucide](https://lucide.dev), licença ISC em `cleanix/icons/LICENSE.lucide`)
+  e tela inicial que se reorganiza em uma coluna em telas pequenas.
 - Dados reais de disco, memória e CPU, atualizados em segundo plano.
 - Anel de saúde baseado no espaço livre em disco (verde, amarelo ou vermelho).
 - Rosca de uso do disco do sistema e painel **“Uso de CPU”** com o gráfico de
@@ -180,6 +184,9 @@ python3 tools/screenshot_dialog.py --dialog space --size 1024x600
 - `cleanix/systeminfo.py` — disco/memória/CPU, discos conectados e análise SMART.
 - `cleanix/adjustments.py` — ajustes do GNOME via `gsettings`.
 - `cleanix/charts.py` — gráficos Cairo.
+- `cleanix/theme.py` — paleta de cores (espelhada em `styles.css`).
+- `cleanix/icons.py` + `cleanix/icons/` — ícones SVG coloridos pela paleta.
+- `cleanix/layout.py` — linha responsiva da tela inicial.
 - `cleanix/i18n.py` + `cleanix/locale/` — traduções e formatação por idioma.
 
 ## Idiomas
