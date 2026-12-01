@@ -4,6 +4,10 @@
 Uso:
     python3 tools/screenshot_dialog.py --dialog xray --size 1024x600
     python3 tools/screenshot_dialog.py --dialog space --size 1024x600
+    python3 tools/screenshot_dialog.py --dialog details --size 1024x600
+
+Diálogos: xray, space, details, optimizer, adjustments, settings, history,
+memory. O SMART fica de fora porque consulta o smartctl ao abrir.
 """
 
 import argparse
@@ -22,7 +26,7 @@ import cairo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from cleanix import dialogs  # noqa: E402
+from cleanix import dialogs, history  # noqa: E402
 from cleanix.cleanixwindow import CleanixWindow  # noqa: E402
 
 
@@ -41,6 +45,20 @@ def grab(win, out):
     print(f'salvo {out} {width}x{height}')
 
 
+FACTORIES = {
+    'xray': lambda win: dialogs.XRayDialog(win),
+    'space': lambda win: dialogs.SpaceAnalysisDialog(win),
+    'details': lambda win: dialogs.DetailsDialog(
+        win, win.categories, win.results, win.selected, lambda _keys: None),
+    'optimizer': lambda win: dialogs.OptimizerDialog(win),
+    'adjustments': lambda win: dialogs.AdjustmentsDialog(win),
+    'settings': lambda win: dialogs.SettingsDialog(win),
+    'history': lambda win: dialogs.HistoryDialog(
+        win, history.load_history(), lambda: None),
+    'memory': lambda win: dialogs.MemoryDialog(win),
+}
+
+
 def parse_size(value):
     try:
         width, height = value.lower().split('x', 1)
@@ -53,7 +71,7 @@ def parse_size(value):
 def main():
     parser = argparse.ArgumentParser(
         description='Captura um diálogo do Cleanix em tela pequena')
-    parser.add_argument('--dialog', choices=('xray', 'space'), required=True)
+    parser.add_argument('--dialog', choices=tuple(FACTORIES), required=True)
     parser.add_argument('--size', type=parse_size, default=(1024, 600),
                         help='tamanho simulado da tela (padrão 1024x600)')
     parser.add_argument('--out', default=None,
@@ -76,18 +94,20 @@ def main():
         win.unmaximize()
         win.present()
 
-        if args.dialog == 'xray':
-            dialog = dialogs.XRayDialog(win)
-        else:
-            dialog = dialogs.SpaceAnalysisDialog(win)
-        dialog.present()
+        def open_dialog():
+            # espera a varredura inicial para diálogos que usam os resultados
+            dialog = FACTORIES[args.dialog](win)
+            dialog.present()
 
-        def capture():
-            grab(dialog, out)
-            app.quit()
+            def capture():
+                grab(dialog, out)
+                app.quit()
+                return False
+
+            GLib.timeout_add(2000, capture)
             return False
 
-        GLib.timeout_add(2500, capture)
+        GLib.timeout_add(2500, open_dialog)
 
     app.connect('activate', on_activate)
     return app.run([])

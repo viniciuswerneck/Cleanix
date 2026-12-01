@@ -249,8 +249,9 @@ window {
 
 /* ---------- Raio-X: cabeçalho em destaque ---------- */
 .smart-dialog .xray-hero {
-    background-image: linear-gradient(135deg, alpha(@orange, 0.06) 0%,
-                                      @card_bottom 60%);
+    background-color: @card_bottom;
+    background-image: linear-gradient(135deg, alpha(@orange, 0.08) 0%,
+                                      alpha(@orange, 0) 45%);
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 16px;
 }
@@ -900,4 +901,13 @@ tooltip > box {
 }
 .part-row .muted {
     font-size: 12px;
+}
+
+/* ---------- Diálogos: proporção dos botões ---------- */
+flowboxchild {
+    padding: 0;
+}
+.dialog .btn-green {
+    padding: 8px 18px;
+    box-shadow: 0 4px 12px alpha(@green, 0.2);
 }

@@ -2580,9 +2580,12 @@ class SpaceAnalysisDialog(Gtk.Window):
 
         folder_row = _hbox(8)
         folder_row.append(_txt(i18n.t('space.folder') + ':', 'cat-name'))
-        self.folder_label = _txt(self._folder, 'muted', wrap=True)
+        self.folder_label = _txt(self._folder, 'cat-size')
         self.folder_label.set_hexpand(True)
         self.folder_label.set_xalign(0)
+        self.folder_label.set_valign(Gtk.Align.CENTER)
+        self.folder_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        self.folder_label.set_tooltip_text(self._folder)
         folder_row.append(self.folder_label)
         choose = Gtk.Button(label=i18n.t('space.choose'))
         choose.add_css_class('btn-secondary')
@@ -2750,6 +2753,7 @@ class SpaceAnalysisDialog(Gtk.Window):
                     if p:
                         self._folder = p
                         self.folder_label.set_text(p)
+                        self.folder_label.set_tooltip_text(p)
             dialog.select_folder(self, None, on_done)
         except Exception:
             # fallback: no-op if not available
