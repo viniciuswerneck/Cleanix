@@ -23,7 +23,8 @@ class MetainfoTest(unittest.TestCase):
         releases = self.root.findall('releases/release')
         self.assertTrue(releases)
         self.assertEqual(releases[0].get('version'), cleanix.version)
-        self.assertEqual(releases[0].get('date'), '2026-11-17')
+        self.assertEqual(releases[0].get('version'), '0.5.0')
+        self.assertEqual(releases[0].get('date'), '2026-12-01')
 
     def test_homepage_url(self):
         urls = {node.get('type'): node.text

@@ -17,6 +17,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 from . import (adjustments, autostart, history, i18n, icons, memory,
                optimizer, settings, smart_history, snapshots, space,
                systeminfo, theme, xray)
+from . import version as cleanix_version
 from .execution import Result, execute_command
 
 log = logging.getLogger(__name__)
@@ -110,7 +111,7 @@ def _limit(text, size=1500):
 def help_about_text() -> tuple[str, str]:
     """Título e corpo do diálogo único de Ajuda e Sobre."""
     body = i18n.t('help.body')
-    body += '\n\n' + i18n.t('about.version')
+    body += '\n\n' + i18n.t('about.version', version=cleanix_version)
     body += '\n' + i18n.t('about.distro',
                           name=systeminfo.distro_name())
     return i18n.t('help.title'), body

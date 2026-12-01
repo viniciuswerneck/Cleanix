@@ -106,7 +106,8 @@ class HelpAboutTextTest(unittest.TestCase):
         i18n.set_language('pt_BR')
         title, body = dialogs.help_about_text()
         self.assertEqual(title, 'Ajuda e Sobre')
-        self.assertIn('Cleanix 1.0', body)
+        self.assertIn('Cleanix 0.5.0', body)
+        self.assertNotIn('1.0', body)
         self.assertIn('/tmp', body)
 
     def test_english(self):

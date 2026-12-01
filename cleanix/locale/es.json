@@ -5,7 +5,7 @@
   "a11y.maximize": "Maximizar ventana",
   "a11y.minimize": "Minimizar ventana",
   "about.distro": "Sistema: {name}",
-  "about.version": "Cleanix 1.0",
+  "about.version": "Cleanix {version}",
   "action.confirm.button": "Ejecutar",
   "action.confirm.title": "Confirmar: {label}",
   "action.done.body": "No había nada que hacer — el sistema ya estaba optimizado.",

@@ -30,6 +30,17 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.0" date="2026-12-01">
+      <description>
+        <p>Novo visual, ícones próprios e correções.</p>
+        <ul>
+          <li>Tela inicial reorganizada, com atalhos e cartões de desempenho e armazenamento</li>
+          <li>Ícones Lucide no lugar de emojis e paleta escura única em todo o app</li>
+          <li>Layout que se adapta a telas pequenas</li>
+          <li>Diálogos de memória e de aplicativos de inicialização voltaram a funcionar</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-17"/>
   </releases>
 </component>
