@@ -918,6 +918,256 @@ OPTIMIZER_ACTIONS = (
 )
 
 
+class StartupAppsDialog(Gtk.Window):
+    """Ativa e desativa os aplicativos que iniciam junto com o sistema."""
+
+    def __init__(self, parent):
+        super().__init__()
+        self.set_title(i18n.t('startup.title'))
+        self.set_modal(True)
+        self.set_transient_for(parent)
+        width, _height = self._screen_size()
+        self.set_default_size(min(1020, max(520, width - 80)), -1)
+        self.add_css_class('dialog')
+
+        root = _vbox(10)
+        root.set_margin_top(18)
+        root.set_margin_bottom(18)
+        root.set_margin_start(18)
+        root.set_margin_end(18)
+
+        root.append(_txt(i18n.t('startup.title'), 'dialog-title'))
+        root.append(_txt(i18n.t('startup.subtitle'), 'muted', wrap=True))
+
+        self._grid = Gtk.Grid()
+        self._grid.set_column_spacing(10)
+        self._grid.set_row_spacing(8)
+        self._grid.set_column_homogeneous(True)
+        self._grid.set_margin_top(2)
+        self._grid.set_margin_bottom(2)
+
+        self._scroller = Gtk.ScrolledWindow()
+        self._scroller.set_policy(Gtk.PolicyType.NEVER,
+                                  Gtk.PolicyType.AUTOMATIC)
+        self._scroller.set_child(self._grid)
+        self._scroller.set_propagate_natural_height(True)
+        self._scroller.set_max_content_height(self._content_limit())
+        self._scroller.set_vexpand(True)
+        root.append(self._scroller)
+
+        self.status = _txt('', 'muted', wrap=True)
+        root.append(self.status)
+
+        separator = Gtk.Separator()
+        separator.set_margin_top(4)
+        separator.set_margin_bottom(4)
+        root.append(separator)
+
+        close = Gtk.Button(label=i18n.t('common.close'))
+        close.add_css_class('btn-secondary')
+        close.connect('clicked', lambda *_: self.close())
+        root.append(close)
+
+        self.set_child(root)
+        install_dialog_keys(self, [close], default=close)
+
+        self._restoring = False
+        self._entries = []
+        self._load()
+
+    @staticmethod
+    def _screen_size():
+        display = Gdk.Display.get_default()
+        if display is not None:
+            monitors = display.get_monitors()
+            if monitors.get_n_items():
+                geometry = monitors.get_item(0).get_geometry()
+                return geometry.width, geometry.height
+        return 1280, 800
+
+    def _content_limit(self):
+        _width, height = self._screen_size()
+        return startup_content_limit(height)
+
+    def _clear(self):
+        while True:
+            child = self._grid.get_first_child()
+            if child is None:
+                break
+            self._grid.remove(child)
+
+    def _load(self):
+        self._clear()
+        try:
+            self._entries = autostart.list_entries(Path.home())
+        except OSError as exc:
+            log.exception('Falha ao listar aplicativos de inicialização')
+            self._entries = []
+            show_info(self, i18n.t('startup.error.title'),
+                      i18n.t('startup.error.body', detail=exc))
+
+        if not self._entries:
+            self._grid.attach(
+                _txt(i18n.t('startup.empty'), 'empty-text'),
+                0, 0, STARTUP_COLUMNS, 1)
+            return
+
+        for index, entry in enumerate(self._entries):
+            self._grid.attach(self._cell(entry),
+                              index % STARTUP_COLUMNS,
+                              index // STARTUP_COLUMNS, 1, 1)
+
+    def _cell(self, entry):
+        cell = _hbox(8)
+        cell.add_css_class('dialog-row')
+
+        switch = Gtk.Switch()
+        switch.set_active(not entry.hidden)
+        switch.set_valign(Gtk.Align.CENTER)
+        switch.connect('notify::active', self._on_toggle, entry)
+        cell.append(switch)
+
+        label = _txt(entry.name, 'cat-name', wrap=True)
+        label.set_lines(2)
+        label.set_ellipsize(Pango.EllipsizeMode.END)
+        label.set_hexpand(True)
+        label.set_valign(Gtk.Align.CENTER)
+        cell.append(label)
+
+        if entry.command:
+            cell.set_tooltip_text(entry.command)
+        return cell
+
+    def _on_toggle(self, switch, _pspec, entry):
+        if self._restoring:
+            return
+        enabled = switch.get_active()
+        try:
+            autostart.set_enabled(entry, enabled, Path.home())
+        except OSError as exc:
+            log.exception('Falha ao alterar o aplicativo %s', entry.name)
+            show_info(self, i18n.t('startup.change_error.title'),
+                      i18n.t('startup.change_error.body', name=entry.name,
+                             detail=exc))
+            self._restoring = True
+            switch.set_active(not enabled)
+            self._restoring = False
+            return
+
+        estado = i18n.t('startup.enabled' if enabled else 'startup.disabled')
+        log.info('Startup %s: %s', entry.name, estado)
+        self.status.set_text(
+            i18n.t('startup.status', name=entry.name, state=estado))
+
+
+class MemoryDialog(Gtk.Window):
+    """Libera o cache de arquivos da memória RAM, fora da limpeza."""
+
+    def __init__(self, parent, on_released=None):
+        super().__init__()
+        self._on_released = on_released
+        self.set_title(i18n.t('memory.title'))
+        self.set_modal(True)
+        self.set_transient_for(parent)
+        fit_dialog_to_monitor(self, 520, -1)
+        self.add_css_class('dialog')
+
+        root = _vbox(10)
+        root.set_margin_top(18)
+        root.set_margin_bottom(18)
+        root.set_margin_start(18)
+        root.set_margin_end(18)
+
+        heading = _hbox(8)
+        heading.append(icons.tile('memory-stick', 'purple'))
+        heading.append(_txt(i18n.t('memory.title'), 'dialog-title'))
+        root.append(heading)
+
+        root.append(_txt(i18n.t('memory.explain'), 'muted', wrap=True))
+
+        self._cache_label = _txt(
+            i18n.t('memory.cache_in_use', value='—'), 'cat-name')
+        root.append(self._cache_label)
+
+        self._free_label = _txt('', 'muted', wrap=True)
+        root.append(self._free_label)
+
+        self.status = _txt('', 'muted', wrap=True)
+        root.append(self.status)
+
+        separator = Gtk.Separator()
+        separator.set_margin_top(4)
+        separator.set_margin_bottom(4)
+        root.append(separator)
+
+        footer = _hbox(10)
+        close = Gtk.Button(label=i18n.t('common.close'))
+        close.add_css_class('btn-secondary')
+        close.connect('clicked', lambda *_: self.close())
+        footer.append(close)
+
+        spacer = Gtk.Box()
+        spacer.set_hexpand(True)
+        footer.append(spacer)
+
+        self._release = Gtk.Button(label=i18n.t('memory.release'))
+        self._release.add_css_class('btn-green')
+        self._release.connect('clicked', self._on_release)
+        footer.append(self._release)
+
+        root.append(footer)
+        self.set_child(root)
+        install_dialog_keys(self, [close, self._release], default=close)
+        self._refresh()
+
+    def _refresh(self):
+        values = memory.read_meminfo()
+        if not values:
+            self._cache_label.set_text(i18n.t('memory.unavailable'))
+            self._free_label.set_text('')
+            self._release.set_sensitive(False)
+            return
+
+        cache = memory.reclaimable_memory(values)
+        self._cache_label.set_text(
+            i18n.t('memory.cache_in_use',
+                   value=systeminfo.format_bytes(cache)))
+        self._free_label.set_text(i18n.t('memory.max_release'))
+        self._release.set_sensitive(True)
+
+    def _on_release(self, _button):
+        confirm(self, i18n.t('memory.confirm.title'),
+                i18n.t('memory.confirm.body'),
+                i18n.t('memory.confirm.action'), self._start)
+
+    def _start(self):
+        self._release.set_label(i18n.t('memory.releasing'))
+        self._release.set_sensitive(False)
+        self.status.set_text(i18n.t('memory.releasing_status'))
+        threading.Thread(target=self._work, daemon=True,
+                         name='cleanix-memory').start()
+
+    def _work(self):
+        result = memory.release_memory()
+        GLib.idle_add(self._done, result)
+
+    def _done(self, result):
+        self._release.set_label(i18n.t('memory.release'))
+        self._release.set_sensitive(True)
+
+        if result.ok:
+            self.status.set_text(i18n.t('memory.released'))
+            show_info(self, i18n.t('memory.title'), result.output)
+            self._refresh()
+            if self._on_released is not None:
+                self._on_released()
+        else:
+            self.status.set_text(i18n.t('memory.failed_status'))
+            show_info(self, i18n.t('memory.title'),
+                      result.error or i18n.t('memory.failed_body'))
+        return GLib.SOURCE_REMOVE
+
+
 class OptimizerDialog(_ActionDialog):
     """Otimizador do sistema, com ações que realmente são executadas."""
 

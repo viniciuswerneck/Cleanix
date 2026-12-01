@@ -6,7 +6,8 @@ Uso:
     python3 tools/screenshot_dialog.py --dialog space --size 1024x600
     python3 tools/screenshot_dialog.py --dialog details --size 1024x600
 
-Diálogos: xray, space, details, optimizer, adjustments, settings, history.
+Diálogos: xray, space, details, optimizer, adjustments, settings, history,
+memory, startup.
 O SMART fica de fora porque consulta o smartctl ao abrir.
 """
 
@@ -53,6 +54,8 @@ FACTORIES = {
     'optimizer': lambda win: dialogs.OptimizerDialog(win),
     'adjustments': lambda win: dialogs.AdjustmentsDialog(win),
     'settings': lambda win: dialogs.SettingsDialog(win),
+    'memory': lambda win: dialogs.MemoryDialog(win),
+    'startup': lambda win: dialogs.StartupAppsDialog(win),
     'history': lambda win: dialogs.HistoryDialog(
         win, history.load_history(), lambda: None),
 }
