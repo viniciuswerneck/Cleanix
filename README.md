@@ -17,8 +17,9 @@ do sistema.
   e tela inicial que se reorganiza em uma coluna em telas pequenas.
 - Dados reais de disco, memória e CPU, atualizados em segundo plano.
 - Anel de saúde baseado no espaço livre em disco (verde, amarelo ou vermelho).
-- Rosca de uso do disco do sistema e painel **“Uso de CPU”** com o gráfico de
-  linha das últimas amostras.
+- Cartão **“Armazenamento”** com a rosca de uso do disco do sistema e cartão
+  **“Desempenho ao vivo”** com os gráficos de CPU e memória das últimas
+  amostras e o botão **Liberar memória**.
 - Seção **Discos conectados** na tela inicial: lista discos físicos e partições
   (inclusive não montados/externos), agrupados por disco, com capacidade total,
   usado/livre, percentual e ponto de montagem quando disponível, além de botão
@@ -281,10 +282,6 @@ cleanix/
 ├── mocup.png              # mockup de referência
 └── preview_*.png          # capturas reais do app
 ```
-
-Os arquivos `cleanix/ui.py`, `cleanix/safety.py` e `cleanix/utils.py` são
-legado da versão GTK3, não são usados pelo aplicativo atual e não devem ser
-reutilizados.
 
 ## Status
 

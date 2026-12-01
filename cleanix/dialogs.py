@@ -1,8 +1,9 @@
-import os
 #!/usr/bin/env python3
 """Diálogos do Cleanix: avisos, confirmação, detalhes e histórico."""
 
 import logging
+import os
+import re
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -13,10 +14,10 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
-from . import (icons, theme, adjustments, autostart, history, i18n, memory, optimizer, settings,
-               smart_history, snapshots, space, systeminfo, xray)
+from . import (adjustments, autostart, history, i18n, icons, memory,
+               optimizer, settings, smart_history, snapshots, space,
+               systeminfo, theme, xray)
 from .execution import Result, execute_command
-import re
 
 log = logging.getLogger(__name__)
 

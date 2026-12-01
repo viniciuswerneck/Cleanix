@@ -97,7 +97,6 @@ está implementada com allowlist, confirmação e histórico.
 - `DonutChart` – rosca com segmentos coloridos e texto central via Overlay.
 - `LineChart` – linha com área preenchida e grade; estado vazio sem área.
 - `ProgressBar` – barras de progresso arredondadas.
-- `make_trash_illustration` – lixeira lilás (disponível, não usada).
 
 ## Como executar
 
@@ -119,9 +118,8 @@ python3 -m unittest discover -s tests -v
 - O tamanho ideal é 1536x1040; em telas menores a janela se ajusta à tela e
   é maximizada, ficando abaixo da barra superior do Ubuntu. O conteúdo rola.
 - A fonte Inter é usada se estiver instalada; senão cai para Ubuntu/Cantarell.
-- Ícones de conteúdo são emojis; ícones do menu e botões usam ícones simbólicos
-  do tema.
-- `ui.py`, `safety.py` e `utils.py` são legado GTK3 não utilizado.
+- Ícones são SVGs Lucide próprios (`cleanix/icons/`), coloridos pela paleta de
+  `cleanix/theme.py`; não há emojis na interface.
 
 ## Pendências
 
