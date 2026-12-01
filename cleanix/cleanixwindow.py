@@ -91,7 +91,9 @@ class CleanixWindow(Gtk.ApplicationWindow):
         self.results = {}
         self.scan_time = None
         self._busy = False
-        self._cpu_sample = None
+        # primeira amostra já na abertura: a primeira leitura não sai 0%
+        self._cpu_sample = systeminfo.sample_cpu(None)[1]
+        self._cpu_percent = None
         self._line_values = []
         self._memory_values = []
         self.cat_rows = {}
@@ -101,6 +103,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         self._setup_css()
         self._build_ui()
+        self._refresh_metrics()
         self._fit_to_screen()
         self._reminder_checked = False
 
@@ -432,6 +435,10 @@ class CleanixWindow(Gtk.ApplicationWindow):
             btn.set_child(inner)
             dialogs.a11y_label(btn, title)
             btn.connect('clicked', lambda _b, act=action: act())
+            if action == self._open_details:
+                # abre os resultados da varredura: desativado enquanto ocupado
+                btn._needs_scan = True
+                self.shortcut_cleanup_btn = btn
             row.add(btn, 1)
         return row
 
@@ -710,7 +717,12 @@ class CleanixWindow(Gtk.ApplicationWindow):
             self.last_check_label.set_text(
                 i18n.t('health.last_check',
                        time=f'{self.scan_time:%H:%M}'))
+        self._refresh_metrics(disk)
 
+    def _refresh_metrics(self, disk=None):
+        """Disco, memória e CPU: não dependem da varredura de limpeza."""
+        disk = disk or systeminfo.get_disk_info('/')
+        free_pct = 100.0 - disk.percent_used
         total = disk.total or 1
 
         self._set_metric(
@@ -726,8 +738,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
             mem.percent_used / 100.0)
         self._refresh_memory_panel(mem)
 
-        cores = os.cpu_count() or 1
-        self._set_metric('cpu', detail=i18n.tn('metric.cores', cores))
+        self._show_cpu()
 
         used_frac = disk.used / total
         free_frac = disk.free / total
@@ -923,7 +934,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
     def _set_busy(self, busy):
         self._busy = busy
         for btn in (self.cleanup_review_btn, self.memory_release_btn,
-                    self.history_btn):
+                    self.history_btn, self.shortcut_cleanup_btn):
             btn.set_sensitive(not busy)
         if hasattr(self, 'disks_refresh_btn'):
             self.disks_refresh_btn.set_sensitive(not busy)
@@ -1026,16 +1037,23 @@ class CleanixWindow(Gtk.ApplicationWindow):
                 txt(i18n.t('disks.none'), 'empty-text'))
 
     # ---- CPU ----
-    def _tick_cpu(self):
-        percent, self._cpu_sample = systeminfo.sample_cpu(self._cpu_sample)
-
+    def _show_cpu(self):
+        """Mostra a última leitura de CPU (se já houver uma)."""
+        cores = os.cpu_count() or 1
+        self._set_metric('cpu', detail=i18n.tn('metric.cores', cores))
+        percent = self._cpu_percent
+        if percent is None:
+            return
         self._set_metric('cpu', systeminfo.format_percent(percent),
                          fraction=percent / 100.0)
-
-        cores = os.cpu_count() or 1
         self.cpu_now_label.set_text(
             i18n.t('cpu.now', pct=i18n.format_number(percent, 0),
                    cores=i18n.tn('metric.cores', cores)))
+
+    def _tick_cpu(self):
+        percent, self._cpu_sample = systeminfo.sample_cpu(self._cpu_sample)
+        self._cpu_percent = percent
+        self._show_cpu()
 
         self._line_values.append(percent / 100.0)
         self._line_values = self._line_values[-30:]
@@ -1121,12 +1139,15 @@ class CleanixWindow(Gtk.ApplicationWindow):
         self.history_rows = []
 
         self._build_ui()
+        self._refresh_metrics()
 
         if self.results:
             self._refresh_system()
             self._refresh_recoverable()
             self._refresh_categories()
         self._refresh_history()
+        # botões recriados herdam o estado de "ocupado" da varredura
+        self._set_busy(self._busy)
 
     def _open_xray(self):
         dialogs.XRayDialog(self).present()

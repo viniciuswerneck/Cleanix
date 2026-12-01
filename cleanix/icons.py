@@ -48,7 +48,12 @@ def _texture(name, color, px):
     loader.set_size(px, px)
     loader.write(svg_for(name, color))
     loader.close()
-    return Gdk.Texture.new_for_pixbuf(loader.get_pixbuf())
+    pixbuf = loader.get_pixbuf()
+    fmt = (Gdk.MemoryFormat.R8G8B8A8 if pixbuf.get_has_alpha()
+           else Gdk.MemoryFormat.R8G8B8)
+    return Gdk.MemoryTexture.new(pixbuf.get_width(), pixbuf.get_height(), fmt,
+                                 pixbuf.read_pixel_bytes(),
+                                 pixbuf.get_rowstride())
 
 
 def _render(img, name, color, size):

@@ -82,6 +82,25 @@ class WidgetTest(unittest.TestCase):
         finally:
             del os.environ['CLEANIX_STRICT_ICONS']
 
+    def test_rendering_uses_no_deprecated_api(self):
+        # O PyGObject avisa cada API obsoleta só uma vez por processo; por isso
+        # a renderização roda num processo novo, isolado dos outros testes.
+        import subprocess
+        import sys
+        code = (
+            'import warnings\n'
+            'from cleanix import icons\n'
+            'with warnings.catch_warnings(record=True) as caught:\n'
+            '    warnings.simplefilter("always")\n'
+            '    icons.image("house", "blue", 20)\n'
+            'print(sum(1 for w in caught\n'
+            '          if issubclass(w.category, DeprecationWarning)\n'
+            '          and w.filename.endswith("icons.py")))\n'
+        )
+        out = subprocess.run([sys.executable, '-c', code], cwd=PKG.parent,
+                             capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip().splitlines()[-1], '0')
+
     def test_unknown_tone_is_rejected(self):
         with self.assertRaises(KeyError):
             icons.image('house', 'magenta')

@@ -72,7 +72,24 @@ def on_activate(_app):
             state['titles_en'] = [
                 w.get_text() for w in walk(win) if isinstance(w, Gtk.Label)
                 and 'card-title' in w.get_css_classes()]
+            state['cpu_after_lang'] = win.metric_labels['cpu'][0].get_text()
             win._apply_language('pt_BR')
+            # ocupado: ações que dependem da varredura ficam desativadas,
+            # inclusive depois de reconstruir a tela trocando o idioma
+            win._set_busy(True)
+            win._apply_language('en')
+            state['busy_sensitive'] = [
+                b.get_sensitive() for b in [win.cleanup_review_btn]
+                + [w for w in walk(win) if 'shortcut' in w.get_css_classes()
+                   and getattr(w, '_needs_scan', False)]]
+            win._apply_language('pt_BR')
+            win._set_busy(False)
+            # métricas de disco e memória não dependem da varredura
+            fresh = CleanixWindow(app)
+            state['fresh_metrics'] = {
+                k: v[0].get_text() for k, v in fresh.metric_labels.items()
+                if k != 'cpu'}
+            fresh.destroy()
             # todos os ícones dos estados de saúde e dos diálogos existem
             for health in ('warn', 'bad', 'ok'):
                 win._set_health(health)
@@ -119,6 +136,13 @@ if 'agora' not in state.get('cpu_now', ''):
     failures.append(f"rótulo da CPU: {state.get('cpu_now')!r}")
 expected_cats = ['apt', 'browsers', 'fontconfig', 'mesa_shader',
                   'pip_cache', 'thumbnails', 'tmp', 'trash']
+if state.get('cpu_after_lang') in ('Loading…', 'Carregando…', None):
+    failures.append(f"CPU após trocar idioma: {state.get('cpu_after_lang')!r}")
+busy = state.get('busy_sensitive', [])
+if len(busy) != 2 or any(busy):
+    failures.append(f"ações ativas durante varredura: {busy}")
+if any(v in ('Carregando…', '—') for v in state.get('fresh_metrics', {}).values()):
+    failures.append(f"métricas sem dados na abertura: {state.get('fresh_metrics')}")
 if len(state.get('dialogs', [])) != len(FACTORIES):
     failures.append(f"diálogos montados: {state.get('dialogs')}")
 if state.get('cat_rows') != expected_cats:
