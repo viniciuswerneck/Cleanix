@@ -13,15 +13,17 @@ gi.require_version('Gdk', '4.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 from . import (charts, dialogs, history, i18n, memory, reminders, scanner, settings,
-              systeminfo)
+              systeminfo, theme)
 
-CATEGORY_COLORS = ('#3295F5', '#20C957', '#F4510B', '#914CF5', '#F5A623')
+C = theme.COLORS
+
+CATEGORY_COLORS = theme.CATEGORY_COLORS
 HEALTH_TEXTS = {
-    'ok': ('health.ok.title', '#25CE60', '✓', 'health.ok.message',
+    'ok': ('health.ok.title', C['green'], '✓', 'health.ok.message',
            'ok-text'),
-    'warn': ('health.warn.title', '#F5A623', '!', 'health.warn.message',
+    'warn': ('health.warn.title', C['amber'], '!', 'health.warn.message',
              'warn-text'),
-    'bad': ('health.bad.title', '#F4510B', '×', 'health.bad.message',
+    'bad': ('health.bad.title', C['red'], '×', 'health.bad.message',
             'bad-text'),
 }
 
@@ -330,7 +332,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         info.append(self.last_check_label)
 
         ok = hbox(6)
-        self.health_icon = markup('<span foreground="#25CE60">✓</span>')
+        self.health_icon = markup(f'<span foreground="{C["green"]}">✓</span>')
         ok.append(self.health_icon)
         self.health_text = txt(i18n.t('health.ok.message'), 'ok-text')
         ok.append(self.health_text)
@@ -342,13 +344,13 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         card.append(vsep())
         card.append(self._metric('disk', '🗄️', i18n.t('metric.disk_free'),
-                                 '#20C957'))
+                                 C['green']))
         card.append(vsep())
         card.append(self._metric('mem', '🟩', i18n.t('metric.memory'),
-                                 '#3295F5'))
+                                 C['blue']))
         card.append(vsep())
         card.append(self._metric('cpu', '🟪', i18n.t('metric.cpu'),
-                                 '#914CF5'))
+                                 C['purple']))
         return card
 
     def _metric(self, key, icon, label, color):
@@ -418,7 +420,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         chart_box.set_hexpand(True)
         chart_box.set_valign(Gtk.Align.CENTER)
         self.memory_chart = charts.make_line_chart(
-            width=320, height=96, color='#3295F5')
+            width=320, height=96, color=C['blue'])
         self.memory_chart.set_values(self._memory_values)
         chart_box.append(self.memory_chart)
         body.append(chart_box)
@@ -498,7 +500,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         body.append(self.cat_list)
 
         self.cat_donut = charts.make_donut(
-            [(1.0, '#2B2938')],
+            [(1.0, C['track'])],
             center_markup="<span size='large' weight='bold'>—</span>",
             size=125, thickness=20)
         body.append(self.cat_donut)
@@ -520,7 +522,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         d_mid = hbox(16)
         self.disk_donut = charts.make_donut(
-            [(0.5, '#3295F5'), (0.5, '#20C957')],
+            [(0.5, C['blue']), (0.5, C['green'])],
             center_markup="<span size='x-large' weight='bold'>—</span>",
             size=150, thickness=22)
         d_mid.append(self.disk_donut)
@@ -528,11 +530,11 @@ class CleanixWindow(Gtk.ApplicationWindow):
         legend = vbox(10)
         legend.set_valign(Gtk.Align.CENTER)
         l1 = hbox(8)
-        l1.append(markup('<span foreground="#3295F5">●</span>'))
+        l1.append(markup(f'<span foreground="{C["blue"]}">●</span>'))
         self.disk_used_label = txt(i18n.t('disk.used', value='—'), 'legend')
         l1.append(self.disk_used_label)
         l2 = hbox(8)
-        l2.append(markup('<span foreground="#20C957">●</span>'))
+        l2.append(markup(f'<span foreground="{C["green"]}">●</span>'))
         self.disk_free_label = txt(i18n.t('disk.free', value='—'), 'legend')
         l2.append(self.disk_free_label)
         legend.append(l1)
@@ -608,7 +610,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         bar = hbox(10)
         bar.add_css_class('statusbar')
 
-        bar.append(markup('<span foreground="#25CE60">✓</span>'))
+        bar.append(markup(f'<span foreground="{C["green"]}">✓</span>'))
         self.status_text = txt(i18n.t('status.ready'), 'status-text')
         bar.append(self.status_text)
 
@@ -703,7 +705,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         used_frac = disk.used / total
         free_frac = disk.free / total
         self.disk_donut.set_segments(
-            [(used_frac, '#3295F5'), (free_frac, '#20C957')],
+            [(used_frac, C['blue']), (free_frac, C['green'])],
             center_markup=(f"<span size='x-large' weight='bold'>"
                            f"{disk.percent_used:.0f}%</span>"))
         self.disk_used_label.set_text(
@@ -745,7 +747,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
     def _refresh_cat_donut(self, total):
         if total <= 0:
             self.cat_donut.set_segments(
-                [(1.0, '#2B2938')],
+                [(1.0, C['track'])],
                 center_markup="<span size='large' weight='bold'>0 B</span>")
             return
 
@@ -758,7 +760,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
             segments.append((res.bytes, color))
 
         if not segments:
-            segments = [(1.0, '#2B2938')]
+            segments = [(1.0, C['track'])]
 
         number, unit = split_size(systeminfo.format_bytes(total))
         center = (f"<span size='large' weight='bold'>{number}</span>\n"
@@ -1039,7 +1041,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         for entry in recent:
             r = hbox(10)
-            r.append(markup('<span foreground="#25CE60">✓</span>'))
+            r.append(markup(f'<span foreground="{C["green"]}">✓</span>'))
 
             info = vbox(1)
             info.set_hexpand(True)

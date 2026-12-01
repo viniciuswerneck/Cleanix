@@ -8,22 +8,15 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk
 
-RING_PALETTES = {
-    'ok': ('#20C957', '#25CE60', '#3EF07A'),
-    'warn': ('#F5A623', '#F5A623', '#FFC65C'),
-    'bad': ('#F4510B', '#F4510B', '#FF7A18'),
-}
+from . import theme
+from .theme import hex_rgb  # noqa: F401  (reexportado)
+
+C = theme.COLORS
+
+RING_PALETTES = theme.HEALTH
 
 DEFAULT_LINE_POINTS = [0.12, 0.30, 0.24, 0.38, 0.52, 0.44, 0.60, 0.55,
                        0.70, 0.63, 0.78, 0.73, 0.86, 0.82, 0.95]
-
-
-def hex_rgb(h):
-    """Convert '#RRGGBB' to an (r, g, b) tuple in 0..1."""
-    h = h.lstrip('#')
-    return (int(h[0:2], 16) / 255.0,
-            int(h[2:4], 16) / 255.0,
-            int(h[4:6], 16) / 255.0)
 
 
 def rounded_rect(cr, x, y, w, h, r):
@@ -40,7 +33,7 @@ def rounded_rect(cr, x, y, w, h, r):
 class ProgressBar(Gtk.DrawingArea):
     """Barra de progresso arredondada, atualizável."""
 
-    def __init__(self, fraction=0.0, color='#20C957', width=170, height=14):
+    def __init__(self, fraction=0.0, color=C['green'], width=170, height=14):
         super().__init__()
         self._fraction = fraction
         self._color = color
@@ -59,7 +52,7 @@ class ProgressBar(Gtk.DrawingArea):
     def _draw(self, area, cr, w, h):
         radius = h / 2.0
         rounded_rect(cr, 0, 0, w, h, radius)
-        cr.set_source_rgb(*hex_rgb('#393746'))
+        cr.set_source_rgb(*hex_rgb(C['track']))
         cr.fill()
 
         filled = max(0.0, min(1.0, self._fraction)) * w
@@ -132,7 +125,7 @@ class DonutChart(Gtk.Overlay):
     """Rosca com segmentos coloridos e texto Pango centralizado."""
 
     def __init__(self, segments, center_markup='', size=150, thickness=22,
-                 center_color='#F4F3FA'):
+                 center_color=C['text']):
         super().__init__()
         self._segments = list(segments)
         self._thickness = thickness
@@ -165,7 +158,7 @@ class DonutChart(Gtk.Overlay):
         thickness = self._thickness
         radius = min(w, h) / 2.0 - thickness / 2.0 - 3
 
-        cr.set_source_rgb(*hex_rgb('#2B2938'))
+        cr.set_source_rgb(*hex_rgb(C['track']))
         cr.arc(cx, cy, radius + thickness / 2.0, 0, 2 * math.pi)
         cr.fill()
 
@@ -186,7 +179,7 @@ class DonutChart(Gtk.Overlay):
 class LineChart(Gtk.DrawingArea):
     """Gráfico de linha com área translúcida e grade discreta."""
 
-    def __init__(self, width=340, height=110, color='#20C957'):
+    def __init__(self, width=340, height=110, color=C['green']):
         super().__init__()
         self._values = list(DEFAULT_LINE_POINTS)
         self._color = color
@@ -206,7 +199,7 @@ class LineChart(Gtk.DrawingArea):
         if not real_data:
             values = [0.5, 0.5]
 
-        cr.set_source_rgba(*hex_rgb('#484555'), 0.55)
+        cr.set_source_rgba(*hex_rgb(C['surface']), 0.55)
         cr.set_line_width(1)
         for i in range(1, 4):
             y = pad + (h - 2 * pad) * i / 4.0
@@ -237,7 +230,7 @@ class LineChart(Gtk.DrawingArea):
         cr.stroke()
 
 
-def make_bar(fraction=0.0, color_hex='#20C957', width=170, height=14):
+def make_bar(fraction=0.0, color_hex=C['green'], width=170, height=14):
     return ProgressBar(fraction=fraction, color=color_hex,
                        width=width, height=height)
 
@@ -247,12 +240,12 @@ def make_health_ring(size=128):
 
 
 def make_donut(segments, center_markup='', size=150, thickness=22,
-               center_color='#F4F3FA'):
+               center_color=C['text']):
     return DonutChart(segments, center_markup=center_markup, size=size,
                       thickness=thickness, center_color=center_color)
 
 
-def make_line_chart(width=340, height=110, color='#20C957'):
+def make_line_chart(width=340, height=110, color=C['green']):
     return LineChart(width=width, height=height, color=color)
 
 
@@ -269,20 +262,20 @@ def make_trash_illustration(size=92):
         body_w = w * 0.5
         x0 = cx - body_w / 2.0
 
-        cr.set_source_rgb(*hex_rgb('#8E7CC3'))
+        cr.set_source_rgb(*hex_rgb(C['purple']))
         rounded_rect(cr, x0, body_top, body_w, body_bot - body_top, 8)
         cr.fill()
 
-        cr.set_source_rgb(*hex_rgb('#B39DDB'))
+        cr.set_source_rgb(*hex_rgb(C['purple']))
         rounded_rect(cr, x0 - 5, h * 0.22, body_w + 10, h * 0.09, 4)
         cr.fill()
 
-        cr.set_source_rgb(*hex_rgb('#B39DDB'))
+        cr.set_source_rgb(*hex_rgb(C['purple']))
         rounded_rect(cr, cx - body_w * 0.18, h * 0.15,
                      body_w * 0.36, h * 0.08, 3)
         cr.fill()
 
-        cr.set_source_rgb(*hex_rgb('#3EA55A'))
+        cr.set_source_rgb(*hex_rgb(C['green']))
         for k in range(3):
             ang = -math.pi / 2 + k * (2 * math.pi / 3)
             ax = cx + math.cos(ang) * body_w * 0.18

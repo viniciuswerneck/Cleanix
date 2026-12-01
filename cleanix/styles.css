@@ -1,14 +1,37 @@
-/* ================= Cleanix - GTK4 CSS ================= */
+/* ================= Cleanix - GTK4 CSS (direção B) =================
+ * As cores abaixo espelham cleanix/theme.py (tests/test_theme.py confere).
+ * Fora deste bloco, use só @nome, alpha(@nome, x) ou rgba() de branco/preto.
+ */
+@define-color bg #12151c;
+@define-color sidebar #0d1016;
+@define-color card_top #1b202b;
+@define-color card_bottom #171b24;
+@define-color surface #222836;
+@define-color track #262b36;
+@define-color text #e9edf5;
+@define-color text_muted #9aa3b5;
+@define-color orange #ff7a2f;
+@define-color orange_light #ffb37f;
+@define-color green #2ad07a;
+@define-color green_dark #1fae62;
+@define-color on_green #04140b;
+@define-color blue #4da3ff;
+@define-color purple #b278ff;
+@define-color amber #f5b13d;
+@define-color red #ff5d5d;
+@define-color teal #3be0c0;
+@define-color pink #ff5f9e;
 
 window {
-    background-color: #17161F;
+    background-color: @bg;
     font-family: 'Inter', 'Ubuntu', 'Cantarell', sans-serif;
-    color: #F4F3FA;
+    color: @text;
 }
 
 /* ---------- Top bar ---------- */
 .topbar {
-    background-color: #211F2B;
+    background-color: @sidebar;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     padding: 10px 22px 10px 22px;
 }
 
@@ -17,180 +40,192 @@ window {
 }
 
 .app-name {
-    font-size: 25px;
+    font-size: 22px;
     font-weight: 800;
-    color: #F4F3FA;
+    color: @text;
 }
 
 .app-sub {
-    font-size: 14px;
-    color: #B9B7C7;
+    font-size: 13px;
+    color: @text_muted;
 }
 
 .win-btn {
     background-image: none;
     background: none;
     border: none;
-    color: #B9B7C7;
+    color: @text_muted;
     padding: 6px 10px;
     border-radius: 8px;
     font-size: 16px;
     box-shadow: none;
 }
 .win-btn:hover {
-    background-color: #393746;
-    color: #F4F3FA;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: @text;
 }
 
 .win-close {
     background-image: none;
-    background-color: #F4510B;
+    background-color: rgba(255, 255, 255, 0.06);
     border: none;
-    color: #FFFFFF;
-    border-radius: 14px;
-    padding: 4px 10px;
+    color: @text;
+    border-radius: 8px;
+    padding: 6px 10px;
     font-size: 14px;
     box-shadow: none;
 }
 .win-close:hover {
-    background-color: #FF7A18;
+    background-color: @red;
+    color: white;
 }
 
 /* ---------- Sidebar ---------- */
 .sidebar {
-    background-color: #201E29;
-    padding: 12px 12px 12px 12px;
+    background-color: @sidebar;
+    border-right: 1px solid rgba(255, 255, 255, 0.04);
+    padding: 12px 10px 12px 10px;
 }
 
 .side-item {
     background-image: none;
     background: none;
     border: none;
-    border-radius: 12px;
-    padding: 14px 12px;
-    color: #F4F3FA;
+    border-radius: 10px;
+    padding: 11px 12px;
+    color: @text_muted;
     box-shadow: none;
 }
 .side-item:hover {
-    background-color: rgba(244, 81, 11, 0.14);
+    background-color: rgba(255, 255, 255, 0.05);
 }
-.side-active {
-    background-image: none;
-    background-color: #F4510B;
+.side-item.side-active,
+.side-item.side-active:hover {
+    background-color: transparent;
+    background-image: linear-gradient(to right, alpha(@orange, 0.22),
+                                      alpha(@orange, 0));
+    box-shadow: inset 3px 0 0 @orange;
 }
-.side-active:hover {
-    background-image: none;
-    background-color: #F4510B;
+.side-active .side-title {
+    color: @orange_light;
 }
 
 .side-icon {
     font-size: 20px;
-    color: #F4F3FA;
+    color: @text_muted;
 }
 
 .side-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    color: #F4F3FA;
+    color: @text;
 }
 
 .side-sub {
     font-size: 12px;
-    color: #C9C7D6;
+    color: @text_muted;
 }
 
 .side-sep {
-    background-color: #35323F;
+    background-color: rgba(255, 255, 255, 0.06);
     margin: 8px 8px 8px 8px;
     min-height: 1px;
 }
 
 .ubuntu-name {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
-    color: #F4F3FA;
+    color: @text;
 }
 .ubuntu-ver {
     font-size: 12px;
-    color: #858394;
+    color: @text_muted;
 }
 .ubuntu-logo {
-    color: #F4510B;
+    color: @orange;
     font-size: 26px;
 }
 
 /* ---------- Cards ---------- */
 .card {
-    background-color: #252330;
+    background-color: @card_bottom;
+    background-image: linear-gradient(to bottom, @card_top, @card_bottom);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
-    padding: 16px 18px;
+    padding: 16px;
 }
 
 .card-inner {
-    background-color: #2B2938;
-    border: 1px solid #393746;
-    border-radius: 15px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
     padding: 14px 16px;
 }
 
 /* ---------- Typography ---------- */
 .h1 {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
-    color: #F4F3FA;
+    color: @text;
 }
-.sub {
+.h3 {
     font-size: 15px;
-    color: #B9B7C7;
+    font-weight: 700;
+    color: @text;
+}
+.sub,
+.subtitle {
+    font-size: 14px;
+    color: @text_muted;
 }
 .tiny {
     font-size: 12px;
-    color: #858394;
+    color: @text_muted;
 }
 .ok-text {
     font-size: 13px;
-    color: #25CE60;
+    color: @green;
 }
 .warn-text {
     font-size: 13px;
-    color: #F5A623;
+    color: @amber;
 }
 .bad-text {
     font-size: 13px;
-    color: #F4510B;
+    color: @red;
 }
 
 .metric-label {
-    font-size: 14px;
-    color: #B9B7C7;
+    font-size: 13px;
+    color: @text_muted;
 }
 .metric-value {
-    font-size: 30px;
+    font-size: 24px;
     font-weight: 800;
-    color: #F4F3FA;
+    color: @text;
 }
 .metric-pct {
     font-size: 12px;
-    color: #858394;
+    color: @text_muted;
 }
 
 .card-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
-    color: #F4F3FA;
+    color: @text;
 }
 .big-number {
-    font-size: 40px;
+    font-size: 34px;
     font-weight: 800;
-    color: #F4F3FA;
+    color: @text;
 }
 .muted {
     font-size: 12px;
-    color: #858394;
+    color: @text_muted;
 }
 .legend {
     font-size: 12px;
-    color: #B9B7C7;
+    color: @text_muted;
 }
 
 /* ---------- SMART dialog (texto maior para leitura) ---------- */
@@ -211,13 +246,14 @@ window {
 }
 .smart-dialog .xray-detail {
     font-size: 14px;
-    color: #DCD9EA;
+    color: @text;
 }
 
 /* ---------- Raio-X: cabeçalho em destaque ---------- */
 .smart-dialog .xray-hero {
-    background-image: linear-gradient(135deg, #2C2A44 0%, #211F2B 100%);
-    border: 1px solid #3A3850;
+    background-image: linear-gradient(135deg, alpha(@orange, 0.06) 0%,
+                                      @card_bottom 60%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 16px;
 }
 .smart-dialog .xray-hero-icon {
@@ -227,8 +263,8 @@ window {
 
 /* ---------- Raio-X: cartão de resumo ---------- */
 .smart-dialog .xray-summary-card {
-    background-color: #232130;
-    border: 1px solid #343243;
+    background-color: @card_bottom;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
     padding: 14px 16px;
 }
@@ -238,44 +274,44 @@ window {
 .smart-dialog .xray-summary-label {
     font-size: 11px;
     font-weight: 700;
-    color: #8F8CA3;
+    color: @text_muted;
 }
 .smart-dialog .xray-summary-value {
     font-size: 14px;
-    color: #E6E5F0;
+    color: @text;
 }
 
 /* ---------- Raio-X: chips de ícone ---------- */
 .smart-dialog .xray-chip {
     font-size: 18px;
-    border-radius: 10px;
+    border-radius: 9px;
     padding: 5px 7px;
-    background-color: #2F2C42;
+    background-color: rgba(255, 255, 255, 0.06);
 }
 .smart-dialog .xray-chip-sm {
     font-size: 15px;
     padding: 3px 5px;
 }
 .smart-dialog .xray-chip-blue {
-    background-color: #223247;
+    background-color: alpha(@blue, 0.15);
 }
 .smart-dialog .xray-chip-purple {
-    background-color: #2E2846;
+    background-color: alpha(@purple, 0.15);
 }
 .smart-dialog .xray-chip-green {
-    background-color: #1F3A2C;
+    background-color: alpha(@green, 0.15);
 }
 .smart-dialog .xray-chip-orange {
-    background-color: #3D2E1E;
+    background-color: alpha(@orange, 0.15);
 }
 .smart-dialog .xray-chip-teal {
-    background-color: #1B3736;
+    background-color: alpha(@teal, 0.15);
 }
 
 /* ---------- Raio-X: cartões expansíveis ---------- */
 .smart-dialog .xray-card {
-    background-color: #232130;
-    border: 1px solid #343243;
+    background-color: @card_bottom;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
 }
 .smart-dialog .xray-card-header {
@@ -287,30 +323,30 @@ window {
     border-radius: 14px;
 }
 .smart-dialog .xray-card-header:hover {
-    background-color: #2B2938;
+    background-color: rgba(255, 255, 255, 0.04);
 }
 .smart-dialog .xray-card-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
-    color: #F4F3FA;
+    color: @text;
 }
 .smart-dialog .xray-card-sub {
     font-size: 12px;
-    color: #9B98AE;
+    color: @text_muted;
 }
 .smart-dialog .xray-card-body {
     padding: 0 14px 14px 14px;
 }
 .smart-dialog .xray-chevron {
     font-size: 18px;
-    color: #B9B7C7;
+    color: @text_muted;
     padding: 0 2px;
 }
 
 /* sub-cartões (APT/Snap/Flatpak) */
 .smart-dialog .xray-subcard {
-    background-color: #1E1C27;
-    border-color: #302E3E;
+    background-color: rgba(255, 255, 255, 0.025);
+    border-color: rgba(255, 255, 255, 0.05);
 }
 .smart-dialog .xray-subcard .xray-card-header {
     padding: 10px 12px;
@@ -326,22 +362,22 @@ window {
 .smart-dialog .xray-badge {
     font-size: 11px;
     font-weight: 700;
-    color: #FFFFFF;
-    background-color: #3295F5;
+    color: @text;
+    background-color: alpha(@blue, 0.25);
     border-radius: 9px;
     padding: 2px 8px;
 }
 .smart-dialog .xray-badge-blue {
-    background-color: #3295F5;
+    background-color: alpha(@blue, 0.25);
 }
 .smart-dialog .xray-badge-orange {
-    background-color: #E7861B;
+    background-color: alpha(@orange, 0.25);
 }
 .smart-dialog .xray-badge-teal {
-    background-color: #1FA6A0;
+    background-color: alpha(@teal, 0.25);
 }
 .smart-dialog .xray-badge-green {
-    background-color: #25CE60;
+    background-color: alpha(@green, 0.25);
 }
 
 /* ---------- Raio-X: busca, textos e botões ---------- */
@@ -350,25 +386,25 @@ window {
 }
 .smart-dialog .xray-source {
     font-size: 12px;
-    color: #78B7F8;
+    color: @blue;
 }
 .smart-dialog .xray-action {
     padding: 7px 12px;
 }
 .smart-dialog .xray-refresh {
-    background-color: #2F2C42;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     padding: 8px 14px;
     font-weight: 700;
-    color: #E6E5F0;
+    color: @text;
 }
 .smart-dialog .xray-refresh:hover {
-    background-color: #3A3752;
-    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.10);
 }
 .smart-dialog .xray-updated {
     font-size: 11px;
-    color: #8F8CA3;
+    color: @text_muted;
 }
 .smart-dialog .xray-spinner {
     margin-right: 6px;
@@ -380,61 +416,49 @@ window {
     margin-top: 8px;
     padding: 8px 10px;
     border-radius: 9px;
-    background-color: #3D2E1E;
-    color: #F0C987;
+    background-color: alpha(@amber, 0.12);
+    color: @amber;
     font-size: 13px;
 }
-.smart-dialog scrollbar {
-    background: none;
-}
-.smart-dialog scrollbar slider {
-    background-color: #3A3850;
-    border-radius: 6px;
-    min-width: 8px;
-    min-height: 24px;
-}
-.smart-dialog scrollbar slider:hover {
-    background-color: #4A4763;
-}
 .smart-dialog .xray-detail text {
-    color: #DCD9EA;
+    color: @text;
 }
 .smart-dialog .xray-card-body textview,
 .smart-dialog .xray-card-body textview text {
     font-size: 14px;
 }
 .smart-dialog .xray-card-body textview {
-    background-color: #17161F;
+    background-color: @bg;
     border-radius: 9px;
 }
 .smart-dialog .xray-card-body textview text {
-    background-color: #17161F;
-    color: #DCD9EA;
+    background-color: @bg;
+    color: @text;
 }
 
 /* ---------- Buttons ---------- */
 .btn-green {
-    background-image: none;
-    background-color: #20B94F;
+    background-color: @green;
+    background-image: linear-gradient(to bottom, @green, @green_dark);
     border: none;
-    border-radius: 22px;
-    color: #FFFFFF;
+    border-radius: 10px;
+    color: @on_green;
     font-weight: 700;
     font-size: 14px;
-    padding: 11px 22px;
-    box-shadow: none;
+    padding: 10px 20px;
+    box-shadow: 0 6px 18px alpha(@green, 0.25);
 }
 .btn-green:hover {
-    background-image: none;
-    background-color: #25CE60;
+    background-image: linear-gradient(to bottom, shade(@green, 1.08),
+                                      @green);
 }
 .btn-green label {
-    color: #FFFFFF;
+    color: @on_green;
 }
 
 .arrow-circle {
-    background-color: #3295F5;
-    color: #FFFFFF;
+    background-color: @blue;
+    color: white;
     border-radius: 16px;
     font-size: 15px;
     font-weight: 700;
@@ -444,64 +468,64 @@ window {
 /* ---------- Action cards ---------- */
 .action-card {
     background-image: none;
-    background-color: #2B2938;
-    border: 1px solid #393746;
-    border-radius: 15px;
-    padding: 16px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px;
     box-shadow: none;
 }
 .action-card:hover {
-    border-color: #3295F5;
+    border-color: alpha(@orange, 0.5);
 }
 .action-sel {
-    border: 2px solid #3295F5;
+    border: 2px solid @orange;
 }
 .action-icon {
     font-size: 26px;
 }
 .action-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
-    color: #F4F3FA;
+    color: @text;
 }
 .action-desc {
     font-size: 12px;
-    color: #B9B7C7;
+    color: @text_muted;
 }
 
 /* ---------- Category rows ---------- */
 .cat-check {
-    color: #3295F5;
+    color: @blue;
     font-size: 15px;
 }
 .cat-name {
     font-size: 13px;
-    color: #E6E5F0;
+    color: @text;
 }
 .cat-size {
     font-size: 13px;
-    color: #B9B7C7;
+    color: @text_muted;
 }
 
 .op-check {
-    color: #25CE60;
+    color: @green;
     font-size: 15px;
 }
 .op-title {
     font-size: 13px;
-    color: #F4F3FA;
+    color: @text;
 }
 .op-sub {
-    font-size: 11px;
-    color: #858394;
+    font-size: 12px;
+    color: @text_muted;
 }
 .op-date {
     font-size: 12px;
-    color: #B9B7C7;
+    color: @text_muted;
 }
 .link {
     font-size: 12px;
-    color: #3295F5;
+    color: @blue;
 }
 
 .link-btn {
@@ -509,124 +533,295 @@ window {
     background: none;
     border: none;
     box-shadow: none;
-    color: #3295F5;
+    color: @blue;
     font-size: 12px;
     padding: 2px 4px;
 }
 .link-btn:hover {
-    color: #6CB6FF;
+    color: shade(@blue, 1.2);
 }
 
 /* ---------- System green strip ---------- */
 .sys-strip {
-    background-color: rgba(32, 201, 87, 0.12);
+    background-color: alpha(@green, 0.12);
     border-radius: 10px;
     padding: 8px 12px;
 }
 
 /* ---------- Status bar ---------- */
 .statusbar {
-    background-color: #211F2B;
-    padding: 10px 22px;
+    background-color: @sidebar;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    padding: 8px 22px;
 }
 .status-text {
     font-size: 13px;
-    color: #E6E5F0;
+    color: @text;
 }
 .status-btn {
     background-image: none;
     background: none;
     border: none;
-    color: #B9B7C7;
+    color: @text_muted;
     padding: 4px 8px;
     border-radius: 8px;
     font-size: 13px;
     box-shadow: none;
 }
 .status-btn:hover {
-    color: #F4F3FA;
+    color: @text;
+    background-color: rgba(255, 255, 255, 0.05);
 }
 .status-green {
-    color: #25CE60;
+    color: @green;
     font-size: 16px;
 }
 
 /* ---------- Dialogs ---------- */
 .dialog {
-    background-color: #252330;
+    background-color: @bg;
 }
 
 .dialog headerbar {
-    background-color: #211F2B;
+    background-color: @sidebar;
     background-image: none;
     border: none;
     box-shadow: none;
-    color: #F4F3FA;
+    color: @text;
 }
 
 .dialog-title {
     font-size: 20px;
     font-weight: 800;
-    color: #F4F3FA;
+    color: @text;
 }
 
-.dialog-row {
-    background-color: #2B2938;
+.dialog-row,
+.hist-row,
+.cat-row {
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 10px;
     padding: 9px 12px;
+}
+
+.category-chip {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 2px 8px;
 }
 
 .dialog-total {
     font-size: 13px;
     font-weight: 700;
-    color: #E6E5F0;
+    color: @text;
 }
 
 .empty-text {
     font-size: 14px;
-    color: #858394;
+    color: @text_muted;
     padding: 18px 6px;
 }
 
-.hist-row {
-    background-color: #2B2938;
-    border-radius: 10px;
-    padding: 8px 12px;
-}
-
-.btn-secondary {
+.btn-secondary,
+.dialog button.btn,
+.dialog button:not(.btn-green):not(.btn-danger):not(.link-btn):not(.xray-card-header):not(.flat) {
     background-image: none;
-    background-color: #393746;
-    border: none;
-    border-radius: 18px;
-    color: #F4F3FA;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    color: @text;
     font-size: 14px;
     font-weight: 600;
-    padding: 9px 18px;
+    padding: 8px 14px;
     box-shadow: none;
 }
-.btn-secondary:hover {
-    background-image: none;
-    background-color: #454252;
+.btn-secondary:hover,
+.dialog button.btn:hover,
+.dialog button:not(.btn-green):not(.btn-danger):not(.link-btn):not(.xray-card-header):not(.flat):hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+.dialog button:disabled {
+    opacity: 0.5;
 }
 
 .btn-danger {
     background-image: none;
-    background-color: #F4510B;
+    background-color: @red;
     border: none;
-    border-radius: 18px;
-    color: #FFFFFF;
+    border-radius: 10px;
+    color: white;
     font-size: 14px;
     font-weight: 700;
-    padding: 9px 18px;
-    box-shadow: none;
+    padding: 8px 16px;
+    box-shadow: 0 6px 18px alpha(@red, 0.22);
 }
 .btn-danger:hover {
-    background-image: none;
-    background-color: #FF7A18;
+    background-color: shade(@red, 1.08);
 }
 .btn-danger label {
-    color: #FFFFFF;
+    color: white;
+}
+
+/* ---------- Widgets genéricos (diálogos) ---------- */
+notebook,
+notebook.frame {
+    background-color: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+}
+notebook > header {
+    background-color: @card_top;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    box-shadow: none;
+}
+notebook > header > tabs > tab,
+notebook > header tab {
+    color: @text_muted;
+    padding: 8px 14px;
+    background: none;
+}
+notebook > header > tabs > tab:checked,
+notebook > header.top > tabs > tab:checked,
+notebook > header tab:checked {
+    color: @text;
+    box-shadow: inset 0 -2px 0 @orange;
+}
+notebook > stack:not(:only-child) {
+    background-color: @card_bottom;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0 0 12px 12px;
+}
+
+entry,
+spinbutton,
+dropdown > button,
+combobox > box > button {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 9px;
+    color: @text;
+    box-shadow: none;
+}
+entry:focus-within {
+    border-color: @blue;
+}
+popover > contents,
+popover > arrow {
+    background-color: @surface;
+    color: @text;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+popover modelbutton:hover,
+popover row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+checkbutton check,
+checkbutton radio {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: @on_green;
+}
+checkbutton check:checked,
+checkbutton radio:checked {
+    background-color: @green;
+    border-color: @green;
+}
+checkbutton label {
+    color: @text;
+}
+
+switch {
+    background-image: none;
+    background-color: @track;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+switch:checked {
+    background-color: @green;
+}
+switch slider {
+    background-image: none;
+    background-color: @text;
+    border: none;
+    box-shadow: none;
+}
+
+columnview,
+listview,
+treeview,
+textview,
+textview text,
+list,
+scrolledwindow > viewport {
+    background-color: transparent;
+    color: @text;
+}
+columnview,
+listview,
+treeview,
+textview {
+    background-color: @card_bottom;
+}
+columnview > header > button {
+    background-image: none;
+    background-color: @card_top;
+    color: @text_muted;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+}
+columnview row:hover,
+listview row:hover,
+treeview:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+columnview row:selected,
+listview row:selected,
+treeview:selected {
+    background-color: alpha(@blue, 0.25);
+    color: @text;
+}
+
+scrollbar {
+    background: none;
+    border: none;
+}
+scrollbar slider {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    min-width: 6px;
+    min-height: 24px;
+}
+scrollbar slider:hover {
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+progressbar trough {
+    background-color: @track;
+    border-radius: 4px;
+    min-height: 6px;
+}
+progressbar progress {
+    background-color: @green;
+    background-image: linear-gradient(to right, @green_dark, @green);
+    border-radius: 4px;
+    min-height: 6px;
+}
+
+separator {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+tooltip,
+tooltip > box {
+    background-color: @surface;
+    color: @text;
+    border-radius: 8px;
 }
 
 /* ---------- Foco visível (acessibilidade) ---------- */
@@ -638,7 +833,8 @@ window {
 .xray-card-header:focus-visible,
 .btn-secondary:focus-visible,
 .btn-danger:focus-visible,
-.btn-green:focus-visible {
-    outline: 2px solid #3295F5;
+.btn-green:focus-visible,
+.dialog button:focus-visible {
+    outline: 2px solid @blue;
     outline-offset: 2px;
 }

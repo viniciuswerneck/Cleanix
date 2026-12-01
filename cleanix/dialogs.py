@@ -13,7 +13,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
-from . import (adjustments, autostart, history, i18n, memory, optimizer, settings,
+from . import (theme, adjustments, autostart, history, i18n, memory, optimizer, settings,
                smart_history, snapshots, space, systeminfo, xray)
 from .execution import Result, execute_command
 import re
@@ -1261,7 +1261,7 @@ class HistoryDialog(Gtk.Window):
         row.add_css_class('hist-row')
 
         check = Gtk.Label()
-        check.set_markup('<span foreground="#25CE60">✓</span>')
+        check.set_markup(f'<span foreground="{C["green"]}">✓</span>')
         check.set_valign(Gtk.Align.CENTER)
         row.append(check)
 
