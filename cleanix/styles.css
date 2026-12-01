@@ -838,3 +838,20 @@ tooltip > box {
     outline: 2px solid @blue;
     outline-offset: 2px;
 }
+
+/* ---------- Ícones em pastilha ---------- */
+.icon-tile {
+    min-width: 30px;
+    min-height: 30px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+.icon-tile.tone-orange { background-color: alpha(@orange, 0.15); }
+.icon-tile.tone-green { background-color: alpha(@green, 0.15); }
+.icon-tile.tone-blue { background-color: alpha(@blue, 0.15); }
+.icon-tile.tone-purple { background-color: alpha(@purple, 0.15); }
+.icon-tile.tone-amber { background-color: alpha(@amber, 0.15); }
+.icon-tile.tone-red { background-color: alpha(@red, 0.15); }
+.icon-tile.tone-neutral { background-color: rgba(255, 255, 255, 0.06); }
+.icon-tile.tone-on { background-color: rgba(255, 255, 255, 0.08); }
+.icon-tile.tone-active { background-color: alpha(@orange_light, 0.15); }
