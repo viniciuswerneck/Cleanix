@@ -13,7 +13,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
-from . import (theme, adjustments, autostart, history, i18n, memory, optimizer, settings,
+from . import (icons, theme, adjustments, autostart, history, i18n, memory, optimizer, settings,
                smart_history, snapshots, space, systeminfo, xray)
 from .execution import Result, execute_command
 import re
@@ -23,15 +23,24 @@ log = logging.getLogger(__name__)
 STARTUP_COLUMNS = 4
 
 CATEGORY_ICONS = {
-    'trash': '🗑️',
-    'thumbnails': '🖼️',
-    'browsers': '🌐',
-    'tmp': '🗂️',
-    'fontconfig': '🔤',
-    'mesa_shader': '🎮',
-    'pip_cache': '🐍',
-    'apt': '📦',
+    'trash': ('trash-2', 'red'),
+    'thumbnails': ('image', 'purple'),
+    'browsers': ('globe', 'blue'),
+    'tmp': ('folder-clock', 'amber'),
+    'fontconfig': ('type', 'blue'),
+    'mesa_shader': ('gamepad-2', 'purple'),
+    'pip_cache': ('boxes', 'green'),
+    'apt': ('package', 'orange'),
 }
+CATEGORY_ICON_FALLBACK = ('folder', 'neutral')
+# variante visual do Raio-X → tom do ícone
+VARIANT_TONES = {'blue': 'blue', 'purple': 'purple', 'green': 'green',
+                 'orange': 'orange', 'teal': 'blue'}
+
+
+def category_icon(key):
+    """(nome do ícone, tom) da categoria de limpeza."""
+    return CATEGORY_ICONS.get(key, CATEGORY_ICON_FALLBACK)
 
 
 def _txt(text, cls=None, wrap=False):
@@ -44,13 +53,6 @@ def _txt(text, cls=None, wrap=False):
         label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     if cls:
         label.add_css_class(cls)
-    return label
-
-
-def _icon(char):
-    label = Gtk.Label()
-    label.set_text(char)
-    label.set_valign(Gtk.Align.CENTER)
     return label
 
 
@@ -362,7 +364,7 @@ class DetailsDialog(Gtk.Window):
         row.append(check)
         self._checks[cat.key] = check
 
-        row.append(_icon(CATEGORY_ICONS.get(cat.key, '📁')))
+        row.append(icons.tile(*category_icon(cat.key), size=15))
 
         name = _txt(i18n.t(f'category.{cat.key}'), 'cat-name')
         name.set_hexpand(True)
@@ -1260,10 +1262,7 @@ class HistoryDialog(Gtk.Window):
         row = _hbox(10)
         row.add_css_class('hist-row')
 
-        check = Gtk.Label()
-        check.set_markup(f'<span foreground="{C["green"]}">✓</span>')
-        check.set_valign(Gtk.Align.CENTER)
-        row.append(check)
+        row.append(icons.image('check', 'green', 16))
 
         info = _vbox(1)
         info.set_hexpand(True)
@@ -1309,7 +1308,7 @@ class SmartHealthDialog(Gtk.Window):
         root.set_margin_end(18)
 
         heading = _hbox(8)
-        heading.append(_icon('💽'))
+        heading.append(icons.tile('hard-drive', 'blue'))
         heading.append(_txt(i18n.t('smart.title'), 'dialog-title'))
         root.append(heading)
 
@@ -1708,7 +1707,7 @@ class XRayDialog(Gtk.Window):
         head.set_margin_bottom(16)
         head.set_margin_start(18)
         head.set_margin_end(18)
-        hero_icon = _icon('🖥️')
+        hero_icon = icons.tile('monitor', 'orange', 26)
         hero_icon.add_css_class('xray-hero-icon')
         head.append(hero_icon)
         title_box = _vbox(2)
@@ -1735,14 +1734,21 @@ class XRayDialog(Gtk.Window):
         summary_card.add_css_class('xray-summary-card')
         summary_card.append(_txt(i18n.t('xray.summary'), 'card-title'))
         self.summary_bios = self._make_summary_row(
-            summary_card, '🧩', 'xray.bios', 'blue')
+            summary_card, 'circuit-board', 'xray.bios', 'blue')
         self.summary_hw = self._make_summary_row(
-            summary_card, '⚙️', 'xray.hardware', 'purple')
+            summary_card, 'cpu', 'xray.hardware', 'purple')
         self.summary_prog = self._make_summary_row(
-            summary_card, '📦', 'xray.programs', 'green')
-        self.alerts_line = _txt('', 'xray-alert-line', wrap=True)
-        self.alerts_line.set_visible(False)
-        summary_card.append(self.alerts_line)
+            summary_card, 'package', 'xray.programs', 'green')
+        self.alerts_row = _hbox(8)
+        self.alerts_row.add_css_class('xray-alert-line')
+        alert_icon = icons.image('triangle-alert', 'amber', 16)
+        alert_icon.set_valign(Gtk.Align.START)
+        self.alerts_row.append(alert_icon)
+        self.alerts_line = _txt('', 'warn-text', wrap=True)
+        self.alerts_line.set_hexpand(True)
+        self.alerts_row.append(self.alerts_line)
+        self.alerts_row.set_visible(False)
+        summary_card.append(self.alerts_row)
         root.append(summary_card)
 
         actions = make_flow(5)
@@ -1781,7 +1787,9 @@ class XRayDialog(Gtk.Window):
         self.bios_details = self._make_text_area(
             adaptive_detail_height(180), i18n.t('xray.bios'))
         self.bios_source = _txt('', 'xray-source')
-        self.bios_full_btn = Gtk.Button(label='🔒 ' + i18n.t('xray.details_full'))
+        self.bios_full_btn = Gtk.Button()
+        self.bios_full_btn.set_child(icons.button_content(
+            'lock', i18n.t('xray.details_full')))
         self.bios_full_btn.add_css_class('btn-secondary')
         self.bios_full_btn.add_css_class('xray-action')
         self.bios_full_btn.connect('clicked', lambda *_: self._fetch_priv_bios())
@@ -1794,7 +1802,7 @@ class XRayDialog(Gtk.Window):
         bios_actions.append(self.bios_full_btn)
         bios_box.append(bios_actions)
         self.bios_card = self._make_card(
-            '🧩', i18n.t('xray.bios'), i18n.t('xray.bios.subtitle'),
+            'circuit-board', i18n.t('xray.bios'), i18n.t('xray.bios.subtitle'),
             variant='blue', on_open=self._load_bios_details)
         self.bios_card['body'].append(bios_box)
         root.append(self.bios_card['card'])
@@ -1803,7 +1811,9 @@ class XRayDialog(Gtk.Window):
         self.hw_details = self._make_text_area(
             adaptive_detail_height(220), i18n.t('xray.hardware'))
         self.hw_source = _txt('', 'xray-source')
-        self.hw_full_btn = Gtk.Button(label='🔒 ' + i18n.t('xray.details_full'))
+        self.hw_full_btn = Gtk.Button()
+        self.hw_full_btn.set_child(icons.button_content(
+            'lock', i18n.t('xray.details_full')))
         self.hw_full_btn.add_css_class('btn-secondary')
         self.hw_full_btn.add_css_class('xray-action')
         self.hw_full_btn.connect('clicked', lambda *_: self._fetch_priv_hw())
@@ -1816,7 +1826,7 @@ class XRayDialog(Gtk.Window):
         hw_actions.append(self.hw_full_btn)
         hw_box.append(hw_actions)
         self.hw_card = self._make_card(
-            '⚙️', i18n.t('xray.hardware'), i18n.t('xray.hardware.subtitle'),
+            'cpu', i18n.t('xray.hardware'), i18n.t('xray.hardware.subtitle'),
             variant='purple', on_open=self._load_hw_details)
         self.hw_card['body'].append(hw_box)
         root.append(self.hw_card['card'])
@@ -1829,7 +1839,7 @@ class XRayDialog(Gtk.Window):
         network_box.append(self._make_copy_button(
             lambda: self._network_detail_text))
         self.network_card = self._make_card(
-            '🌐', i18n.t('xray.section.network'),
+            'network', i18n.t('xray.section.network'),
             i18n.t('xray.network.subtitle'), variant='teal',
             on_open=self._load_network_details)
         self.network_card['body'].append(network_box)
@@ -1843,7 +1853,7 @@ class XRayDialog(Gtk.Window):
         system_box.append(self._make_copy_button(
             lambda: self._system_detail_text))
         self.system_card = self._make_card(
-            '🩺', i18n.t('xray.section.systeminfo'),
+            'heart-pulse', i18n.t('xray.section.systeminfo'),
             i18n.t('xray.system.subtitle'), variant='blue',
             on_open=self._load_system_details)
         self.system_card['body'].append(system_box)
@@ -1862,15 +1872,15 @@ class XRayDialog(Gtk.Window):
         self.prog_box.append(self.global_search)
         self.prog_sections = {}
         for key, title_key, icon, variant in (
-            ('apt', 'xray.programs.apt', '📦', 'blue'),
-            ('snap', 'xray.programs.snap', '🟠', 'orange'),
-            ('flatpak_apps', 'xray.programs.flatpak', '🫐', 'teal'),
+            ('apt', 'xray.programs.apt', 'package', 'blue'),
+            ('snap', 'xray.programs.snap', 'package-open', 'orange'),
+            ('flatpak_apps', 'xray.programs.flatpak', 'box', 'teal'),
         ):
             sec = self._make_prog_section(key, i18n.t(title_key), icon, variant)
             self.prog_sections[key] = sec
             self.prog_box.append(sec['card']['card'])
         self.prog_card = self._make_card(
-            '📦', i18n.t('xray.programs'), i18n.t('xray.programs.subtitle'),
+            'package', i18n.t('xray.programs'), i18n.t('xray.programs.subtitle'),
             variant='green', on_open=self._load_programs)
         self.prog_card['body'].append(self.prog_box)
         root.append(self.prog_card['card'])
@@ -1892,7 +1902,7 @@ class XRayDialog(Gtk.Window):
         flow_append(footer, self.footer_refresh_btn)
 
         self.redact_check = Gtk.CheckButton(
-            label='🔒 ' + i18n.t('xray.privacy_check'))
+            label=i18n.t('xray.privacy_check'))
         self.redact_check.set_active(True)
         self.redact_check.set_tooltip_text(i18n.t('xray.privacy_check_tip'))
         self.redact_check.add_css_class('xray-privacy')
@@ -1945,7 +1955,13 @@ class XRayDialog(Gtk.Window):
         return {'view': view, 'scroll': scroll, 'buffer': view.get_buffer()}
 
     def _make_chip(self, icon, variant='blue', small=False):
-        chip = Gtk.Label(label=icon)
+        chip = _hbox(0)
+        image = icons.image(icon, VARIANT_TONES.get(variant, 'blue'),
+                            14 if small else 18)
+        image.set_hexpand(True)
+        image.set_halign(Gtk.Align.CENTER)
+        chip.append(image)
+        chip.set_hexpand(False)
         chip.add_css_class('xray-chip')
         chip.add_css_class('xray-chip-' + variant)
         if small:
@@ -1993,7 +2009,8 @@ class XRayDialog(Gtk.Window):
         badge_lbl.set_visible(bool(badge))
         row.append(badge_lbl)
 
-        chevron = _txt('▸', 'xray-chevron')
+        chevron = icons.image('chevron-right', 'neutral', 16)
+        chevron.add_css_class('xray-chevron')
         row.append(chevron)
         header.set_child(row)
         a11y_label(header, i18n.t('a11y.expand', name=title))
@@ -2023,7 +2040,8 @@ class XRayDialog(Gtk.Window):
             expand = not card['expanded']
         card['expanded'] = expand
         card['revealer'].set_reveal_child(expand)
-        card['chevron'].set_text('▾' if expand else '▸')
+        icons.set_icon(card['chevron'],
+                       'chevron-down' if expand else 'chevron-right', 'neutral')
         a11y_label(card['header'], i18n.t(
             'a11y.collapse' if expand else 'a11y.expand',
             name=card.get('title', '')))
@@ -2042,7 +2060,8 @@ class XRayDialog(Gtk.Window):
         return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
     def _make_copy_button(self, getter):
-        btn = Gtk.Button(label='📋 ' + i18n.t('xray.copy'))
+        btn = Gtk.Button()
+        btn.set_child(icons.button_content('copy', i18n.t('xray.copy')))
         btn.add_css_class('btn-secondary')
         btn.add_css_class('xray-action')
         btn.connect('clicked', lambda *_: self._copy_text(getter()))
@@ -2099,7 +2118,7 @@ class XRayDialog(Gtk.Window):
             log.warning('Falha ao copiar resumo: %s', exc)
             self._set_status(i18n.t('xray.unavailable'))
 
-    def _make_prog_section(self, key, title, icon='📦', variant='blue'):
+    def _make_prog_section(self, key, title, icon='package', variant='blue'):
         card = self._make_card(
             icon, title, badge='', variant=variant, compact=True,
             on_open=lambda: self._update_prog_list(key))
@@ -2230,11 +2249,10 @@ class XRayDialog(Gtk.Window):
         alerts = snap.get('alerts') or []
         self._alert_texts = [a.get('text') for a in alerts if a.get('text')]
         if self._alert_texts:
-            self.alerts_line.set_text(
-                '⚠️ ' + '  ·  '.join(self._alert_texts))
-            self.alerts_line.set_visible(True)
+            self.alerts_line.set_text('  ·  '.join(self._alert_texts))
+            self.alerts_row.set_visible(True)
         else:
-            self.alerts_line.set_visible(False)
+            self.alerts_row.set_visible(False)
 
         self.updated.set_text(i18n.t(
             'xray.updated_at', time=datetime.now().strftime('%H:%M')))

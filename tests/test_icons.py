@@ -56,6 +56,10 @@ class WidgetTest(unittest.TestCase):
         self.assertIn('tone-purple', tile.get_css_classes())
         self.assertIsInstance(tile.get_first_child(), Gtk.Image)
 
+    def test_tile_does_not_expand(self):
+        tile = icons.tile('cpu', 'purple')
+        self.assertFalse(tile.compute_expand(Gtk.Orientation.HORIZONTAL))
+
     def test_button_content_has_icon_and_label(self):
         box = icons.button_content('lock', 'Detalhes')
         first = box.get_first_child()

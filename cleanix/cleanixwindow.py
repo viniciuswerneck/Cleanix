@@ -13,19 +13,20 @@ gi.require_version('Gdk', '4.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 from . import (charts, dialogs, history, i18n, memory, reminders, scanner, settings,
-              systeminfo, theme)
+              icons, systeminfo, theme)
 
 C = theme.COLORS
 
 CATEGORY_COLORS = theme.CATEGORY_COLORS
 HEALTH_TEXTS = {
-    'ok': ('health.ok.title', C['green'], '✓', 'health.ok.message',
+    'ok': ('health.ok.title', 'green', 'circle-check', 'health.ok.message',
            'ok-text'),
-    'warn': ('health.warn.title', C['amber'], '!', 'health.warn.message',
-             'warn-text'),
-    'bad': ('health.bad.title', C['red'], '×', 'health.bad.message',
+    'warn': ('health.warn.title', 'amber', 'circle-alert',
+             'health.warn.message', 'warn-text'),
+    'bad': ('health.bad.title', 'red', 'circle-x', 'health.bad.message',
             'bad-text'),
 }
+METRIC_TONES = {'disk': 'blue', 'mem': 'purple', 'cpu': 'orange'}
 
 
 # ---- helpers -------------------------------------------------------------
@@ -56,16 +57,6 @@ def markup(text, cls=None, halign=Gtk.Align.START):
     return lbl
 
 
-def emoji(char, cls=None):
-    lbl = Gtk.Label()
-    lbl.set_text(char)
-    lbl.set_halign(Gtk.Align.CENTER)
-    lbl.set_valign(Gtk.Align.CENTER)
-    if cls:
-        lbl.add_css_class(cls)
-    return lbl
-
-
 def vbox(spacing=4, **kw):
     return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing, **kw)
 
@@ -81,9 +72,8 @@ def vsep():
     return s
 
 
-def sidebar_icon(name):
-    img = Gtk.Image.new_from_icon_name(name)
-    img.set_pixel_size(22)
+def sidebar_icon(name, active=False):
+    img = icons.image(name, 'active' if active else 'neutral', 20)
     img.add_css_class('side-icon')
     return img
 
@@ -182,7 +172,9 @@ class CleanixWindow(Gtk.ApplicationWindow):
         bar = hbox(12)
         bar.add_css_class('topbar')
 
-        bar.append(emoji('🧹', 'app-logo'))
+        logo = icons.tile('sparkles', 'orange', 24)
+        logo.add_css_class('app-logo-tile')
+        bar.append(logo)
 
         names = vbox(0)
         names.set_valign(Gtk.Align.CENTER)
@@ -194,15 +186,18 @@ class CleanixWindow(Gtk.ApplicationWindow):
         spacer.set_hexpand(True)
         bar.append(spacer)
 
-        btn_min = Gtk.Button(label='–')
+        btn_min = Gtk.Button()
+        btn_min.set_child(icons.image('minus', 'neutral', 16))
         btn_min.add_css_class('win-btn')
         btn_min.connect('clicked', lambda *_: self.minimize())
 
-        btn_max = Gtk.Button(label='▢')
+        btn_max = Gtk.Button()
+        btn_max.set_child(icons.image('square', 'neutral', 14))
         btn_max.add_css_class('win-btn')
         btn_max.connect('clicked', lambda *_: self._toggle_max())
 
-        btn_close = Gtk.Button(label='✕')
+        btn_close = Gtk.Button()
+        btn_close.set_child(icons.image('x', 'on', 16))
         btn_close.add_css_class('win-close')
         btn_close.connect('clicked', lambda *_: self.close())
 
@@ -228,17 +223,17 @@ class CleanixWindow(Gtk.ApplicationWindow):
         side.set_size_request(228, -1)
 
         items = [
-            (i18n.t('sidebar.home'), 'go-home-symbolic', True, None),
-            (i18n.t('sidebar.cleanup'), 'edit-clear-symbolic', False,
+            (i18n.t('sidebar.home'), 'house', True, None),
+            (i18n.t('sidebar.cleanup'), 'sparkles', False,
              lambda *_: self._open_details()),
             (i18n.t('sidebar.optimize'),
-             'utilities-system-monitor-symbolic', False,
+             'gauge', False,
              lambda *_: self._open_optimizer()),
-            (i18n.t('sidebar.adjustments'), 'emblem-system-symbolic', False,
+            (i18n.t('sidebar.adjustments'), 'sliders-horizontal', False,
              lambda *_: self._open_adjustments()),
-            (i18n.t('sidebar.xray'), 'computer-symbolic', False,
+            (i18n.t('sidebar.xray'), 'scan-search', False,
              lambda *_: self._open_xray()),
-            (i18n.t('sidebar.space'), 'folder-symbolic', False,
+            (i18n.t('sidebar.space'), 'folder-search', False,
              lambda *_: self._open_space_analysis()),
         ]
         for name, icon, active, on_click in items:
@@ -251,9 +246,9 @@ class CleanixWindow(Gtk.ApplicationWindow):
         side.append(sep)
 
         for name, icon, on_click in [
-            (i18n.t('sidebar.history'), 'document-open-symbolic',
+            (i18n.t('sidebar.history'), 'history',
              lambda *_: self._open_history()),
-            (i18n.t('sidebar.help_about'), 'help-about-symbolic',
+            (i18n.t('sidebar.help_about'), 'circle-help',
              lambda *_: self._show_help_about()),
         ]:
             side.append(self._side_item(name, icon, False, on_click))
@@ -266,7 +261,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         ubuntu = vbox(2)
         ubuntu.set_margin_top(8)
         ubuntu.set_halign(Gtk.Align.CENTER)
-        ubuntu.append(emoji('⬤', 'ubuntu-logo'))
+        ubuntu.append(icons.image('monitor', 'neutral', 28))
         ubuntu.append(txt(name, 'ubuntu-name', halign=Gtk.Align.CENTER))
         if version:
             ubuntu.append(txt(version, 'ubuntu-ver',
@@ -281,7 +276,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
             btn.add_css_class('side-active')
 
         row = hbox(12)
-        row.append(sidebar_icon(icon))
+        row.append(sidebar_icon(icon, active))
 
         labels = vbox(0)
         labels.set_valign(Gtk.Align.CENTER)
@@ -332,7 +327,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         info.append(self.last_check_label)
 
         ok = hbox(6)
-        self.health_icon = markup(f'<span foreground="{C["green"]}">✓</span>')
+        self.health_icon = icons.image('circle-check', 'green', 16)
         ok.append(self.health_icon)
         self.health_text = txt(i18n.t('health.ok.message'), 'ok-text')
         ok.append(self.health_text)
@@ -343,13 +338,13 @@ class CleanixWindow(Gtk.ApplicationWindow):
         card.append(geral)
 
         card.append(vsep())
-        card.append(self._metric('disk', '🗄️', i18n.t('metric.disk_free'),
+        card.append(self._metric('disk', 'hard-drive', i18n.t('metric.disk_free'),
                                  C['green']))
         card.append(vsep())
-        card.append(self._metric('mem', '🟩', i18n.t('metric.memory'),
+        card.append(self._metric('mem', 'memory-stick', i18n.t('metric.memory'),
                                  C['blue']))
         card.append(vsep())
-        card.append(self._metric('cpu', '🟪', i18n.t('metric.cpu'),
+        card.append(self._metric('cpu', 'cpu', i18n.t('metric.cpu'),
                                  C['purple']))
         return card
 
@@ -358,7 +353,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         box.set_size_request(120, -1)
 
         head = hbox(8)
-        head.append(emoji(icon))
+        head.append(icons.image(icon, METRIC_TONES[key], 16))
         head.append(txt(label, 'metric-label'))
         box.append(head)
 
@@ -381,7 +376,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         card.add_css_class('card')
 
         head = hbox(8)
-        head.append(emoji('🧠'))
+        head.append(icons.image('memory-stick', 'purple'))
         head.append(txt(i18n.t('memory.title'), 'card-title'))
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
@@ -459,7 +454,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         card.add_css_class('card')
 
         head = hbox(8)
-        head.append(emoji('🧹'))
+        head.append(icons.image('sparkles', 'orange'))
         head.append(txt(i18n.t('cleanup.title'), 'card-title'))
         card.append(head)
 
@@ -489,7 +484,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         self.cat_list.set_valign(Gtk.Align.CENTER)
         for cat in self.categories:
             r = hbox(10)
-            r.append(emoji(dialogs.CATEGORY_ICONS.get(cat.key, '📁')))
+            r.append(icons.tile(*dialogs.category_icon(cat.key), size=15))
             name_lbl = txt(i18n.t(f'category.{cat.key}'), 'cat-name')
             name_lbl.set_hexpand(True)
             r.append(name_lbl)
@@ -516,7 +511,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         disk.set_hexpand(True)
 
         d_head = hbox(8)
-        d_head.append(emoji('🥧'))
+        d_head.append(icons.image('hard-drive', 'blue'))
         d_head.append(txt(i18n.t('disk.title'), 'card-title'))
         disk.append(d_head)
 
@@ -568,7 +563,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         cpu.set_hexpand(True)
 
         c_head = hbox(8)
-        c_head.append(emoji('📈'))
+        c_head.append(icons.image('activity', 'green'))
         c_head.append(txt(i18n.t('cpu.title'), 'card-title'))
         cpu.append(c_head)
 
@@ -590,7 +585,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         b.add_css_class('card')
 
         head = hbox(8)
-        head.append(emoji('🕘'))
+        head.append(icons.image('clock', 'blue'))
         head.append(txt(i18n.t('history.title'), 'card-title'))
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
@@ -610,7 +605,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         bar = hbox(10)
         bar.add_css_class('statusbar')
 
-        bar.append(markup(f'<span foreground="{C["green"]}">✓</span>'))
+        bar.append(icons.image('circle-check', 'green', 16))
         self.status_text = txt(i18n.t('status.ready'), 'status-text')
         bar.append(self.status_text)
 
@@ -621,7 +616,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
         cfg = Gtk.Button()
         cfg.add_css_class('status-btn')
         cfg_c = hbox(6)
-        cfg_c.append(emoji('⚙️'))
+        cfg_c.append(icons.image('settings', 'neutral', 16))
         cfg_c.append(txt(i18n.t('status.settings')))
         cfg.set_child(cfg_c)
         dialogs.a11y_label(cfg, i18n.t('status.settings'))
@@ -716,10 +711,10 @@ class CleanixWindow(Gtk.ApplicationWindow):
             i18n.t('disk.total', value=systeminfo.format_bytes(disk.total)))
 
     def _set_health(self, state):
-        title_key, color, glyph, message_key, cls = HEALTH_TEXTS[state]
+        title_key, tone, icon, message_key, cls = HEALTH_TEXTS[state]
         self.health_ring.set_state(state)
         self.health_title.set_text(i18n.t(title_key))
-        self.health_icon.set_markup(f'<span foreground="{color}">{glyph}</span>')
+        icons.set_icon(self.health_icon, icon, tone)
         self.health_text.set_text(i18n.t(message_key))
         for name in ('ok-text', 'warn-text', 'bad-text'):
             self.health_text.remove_css_class(name)
@@ -940,7 +935,8 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
             row = hbox(8)
             if is_disk:
-                label = f"💽 {name}" + (f" · {model}" if model and model != name else "")
+                row.append(icons.image('hard-drive', 'blue', 16))
+                label = f"{name}" + (f" · {model}" if model and model != name else "")
             else:
                 label = f"   └ {name}" + (f" ({mount})" if mount else "")
             left = txt(label, 'cat-name' if is_disk else 'muted')
@@ -1041,7 +1037,7 @@ class CleanixWindow(Gtk.ApplicationWindow):
 
         for entry in recent:
             r = hbox(10)
-            r.append(markup(f'<span foreground="{C["green"]}">✓</span>'))
+            r.append(icons.image('check', 'green', 16))
 
             info = vbox(1)
             info.set_hexpand(True)

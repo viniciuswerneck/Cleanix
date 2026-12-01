@@ -78,6 +78,9 @@ def tile(name, tone, size=17):
     box.add_css_class(f'tone-{tone}')
     box.set_halign(Gtk.Align.CENTER)
     box.set_valign(Gtk.Align.CENTER)
+    # explícito: impede que o hexpand do ícone se propague para a pastilha
+    box.set_hexpand(False)
+    box.set_vexpand(False)
     child = image(name, tone, size)
     child.set_hexpand(True)
     child.set_halign(Gtk.Align.CENTER)
