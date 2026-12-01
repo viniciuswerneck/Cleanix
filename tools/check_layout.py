@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Confere a estrutura da tela inicial do Cleanix."""
 
+import os
 import sys
 import traceback
+
+# nome de ícone inexistente vira erro (em vez de aviso + ícone genérico)
+os.environ['CLEANIX_STRICT_ICONS'] = '1'
 
 sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
 
@@ -12,6 +16,9 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import GLib, Gtk
 
 from cleanix.cleanixwindow import CleanixWindow
+
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from screenshot_dialog import FACTORIES  # noqa: E402
 
 errors = []
 original_hook = sys.excepthook
@@ -43,29 +50,43 @@ def on_activate(_app):
     state['win'] = win
 
     def check():
-        labels = [w for w in walk(win) if isinstance(w, Gtk.Label)]
-        state['card_titles'] = [
-            label.get_text() for label in labels
-            if 'card-title' in label.get_css_classes()
-        ]
-        state['texts'] = [label.get_text() for label in labels]
-        state['checks'] = [w for w in walk(win)
-                           if isinstance(w, Gtk.CheckButton)]
-        state['review_label'] = win.cleanup_review_btn.get_label()
-        state['cpu_now'] = win.cpu_now_label.get_text()
-        state['cat_rows'] = sorted(win.cat_rows)
-        state['results'] = {k: v.available for k, v in win.results.items()}
-        state['shortcuts'] = len([w for w in walk(win)
-                                  if 'shortcut' in w.get_css_classes()])
-        state['metrics'] = {k: v[0].get_text()
-                            for k, v in win.metric_labels.items()}
-        # troca de idioma reconstrói a tela sem traceback
-        win._apply_language('en')
-        state['titles_en'] = [
-            w.get_text() for w in walk(win) if isinstance(w, Gtk.Label)
-            and 'card-title' in w.get_css_classes()]
-        win._apply_language('pt_BR')
-        app.quit()
+        try:
+            labels = [w for w in walk(win) if isinstance(w, Gtk.Label)]
+            state['card_titles'] = [
+                label.get_text() for label in labels
+                if 'card-title' in label.get_css_classes()
+            ]
+            state['texts'] = [label.get_text() for label in labels]
+            state['checks'] = [w for w in walk(win)
+                               if isinstance(w, Gtk.CheckButton)]
+            state['review_label'] = win.cleanup_review_btn.get_label()
+            state['cpu_now'] = win.cpu_now_label.get_text()
+            state['cat_rows'] = sorted(win.cat_rows)
+            state['results'] = {k: v.available for k, v in win.results.items()}
+            state['shortcuts'] = len([w for w in walk(win)
+                                      if 'shortcut' in w.get_css_classes()])
+            state['metrics'] = {k: v[0].get_text()
+                                for k, v in win.metric_labels.items()}
+            # troca de idioma reconstrói a tela sem traceback
+            win._apply_language('en')
+            state['titles_en'] = [
+                w.get_text() for w in walk(win) if isinstance(w, Gtk.Label)
+                and 'card-title' in w.get_css_classes()]
+            win._apply_language('pt_BR')
+            # todos os ícones dos estados de saúde e dos diálogos existem
+            for health in ('warn', 'bad', 'ok'):
+                win._set_health(health)
+            state['dialogs'] = []
+            for name, factory in FACTORIES.items():
+                dialog = factory(win)
+                if name == 'xray':
+                    for card in (dialog.bios_card, dialog.prog_card):
+                        dialog._toggle_card(card, True)
+                        dialog._toggle_card(card, False)
+                dialog.destroy()
+                state['dialogs'].append(name)
+        finally:
+            app.quit()
         return GLib.SOURCE_REMOVE
 
     GLib.timeout_add(2800, check)
@@ -98,6 +119,8 @@ if 'agora' not in state.get('cpu_now', ''):
     failures.append(f"rótulo da CPU: {state.get('cpu_now')!r}")
 expected_cats = ['apt', 'browsers', 'fontconfig', 'mesa_shader',
                   'pip_cache', 'thumbnails', 'tmp', 'trash']
+if len(state.get('dialogs', [])) != len(FACTORIES):
+    failures.append(f"diálogos montados: {state.get('dialogs')}")
 if state.get('cat_rows') != expected_cats:
     failures.append(f"categorias: {state.get('cat_rows')}")
 

@@ -7,6 +7,7 @@ escala da tela), e entregue como ``Gtk.Image``.
 """
 
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,6 +35,8 @@ def _source(name):
 def svg_for(name, color):
     """SVG do ícone com ``currentColor`` trocado por ``color``."""
     if name not in ICON_NAMES:
+        if os.environ.get('CLEANIX_STRICT_ICONS'):
+            raise ValueError(f'ícone desconhecido: {name}')
         log.warning('ícone desconhecido: %s', name)
         name = FALLBACK
     return _source(name).replace(b'currentColor', color.encode('ascii'))
@@ -49,6 +52,8 @@ def _texture(name, color, px):
 
 
 def _render(img, name, color, size):
+    # guarda o ícone atual: a troca de escala re-renderiza este, não o inicial
+    img._cleanix_icon = (name, color, size)
     scale = max(1, img.get_scale_factor())
     img.set_from_paintable(_texture(name, color, size * scale))
     img.set_pixel_size(size)
@@ -61,7 +66,7 @@ def image(name, tone='on', size=18):
     img.set_valign(Gtk.Align.CENTER)
     _render(img, name, color, size)
     img.connect('notify::scale-factor',
-                lambda w, _p: _render(w, name, color, size))
+                lambda w, _p: _render(w, *w._cleanix_icon))
     return img
 
 

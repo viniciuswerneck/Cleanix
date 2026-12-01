@@ -66,6 +66,22 @@ class WidgetTest(unittest.TestCase):
         self.assertIsInstance(first, Gtk.Image)
         self.assertEqual(first.get_next_sibling().get_text(), 'Detalhes')
 
+    def test_scale_change_keeps_icon_from_set_icon(self):
+        img = icons.image('house', 'orange', 18)
+        icons.set_icon(img, 'check', 'green')
+        expected = img.get_paintable()
+        img.notify('scale-factor')
+        self.assertIs(img.get_paintable(), expected)
+
+    def test_strict_mode_raises_on_unknown_name(self):
+        import os
+        os.environ['CLEANIX_STRICT_ICONS'] = '1'
+        try:
+            with self.assertRaises(ValueError):
+                icons.svg_for('nao-existe', '#ffffff')
+        finally:
+            del os.environ['CLEANIX_STRICT_ICONS']
+
     def test_unknown_tone_is_rejected(self):
         with self.assertRaises(KeyError):
             icons.image('house', 'magenta')
